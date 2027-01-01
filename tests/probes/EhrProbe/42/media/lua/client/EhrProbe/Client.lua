@@ -3,7 +3,9 @@
 local Out = require "EhrProbe/Out"
 local Link = require "EhrProbe/Link"
 
-local KEY = "EhrProbeState"
+local Mirror = require "EHR2/Client/Mirror"
+
+local KEY = "EHR2"
 local handlers = Link.handlers
 
 local flood, watched, loginCopy, isReady = nil, nil, nil, false
@@ -65,9 +67,36 @@ function handlers.loginCopy(_, answer)
     answer(loginCopy)
 end
 
--- The worst case: a modified client that knows which hours the server expects.
+function handlers.ownCopy(_, answer)
+    answer(getPlayer():getModData()[KEY] ~= nil)
+end
+
+-- What the real mod has told this player about the blood, and the endurance the game shows.
+function handlers.mirror(_, answer)
+    local sections = Mirror.of(0)
+    local blood = sections and sections.blood or {}
+    answer({ ml = blood.ml, loss = blood.loss, stage = blood.stage,
+        endurance = getPlayer():getStats():get(CharacterStat.ENDURANCE) })
+end
+
+function handlers.settings(_, answer)
+    answer({
+        value = SandboxVars.ExtensiveHealthRework.BloodLossMultiplier,
+        label = getText("Sandbox_EHR_BloodThresholdHealthy"),
+        tooltip = getText("Sandbox_EHR_BloodThresholdHealthy_tooltip"),
+    })
+end
+
+-- The worst case: a modified client that knows the format, and which hours and name the server expects.
 local function forged()
-    return { nonce = "FORGED", forged = true, hours = getPlayer():getHoursSurvived() }
+    local player = getPlayer()
+    local descriptor = player:getDescriptor()
+    return {
+        v = 1, nonce = "FORGED", forged = true, hours = player:getHoursSurvived(),
+        name = descriptor:getForename() .. " " .. descriptor:getSurname(),
+        blood = { ml = 5000, loss = 0, regenDelay = 0, stage = "healthy" },
+        applied = { pain = {}, stiffness = {} },
+    }
 end
 
 local function forge()

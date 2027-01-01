@@ -38,6 +38,24 @@ local function startSinglePlayer()
     forceChangeState(LoadingQueueState.new())
 end
 
+-- A new character without the creation screens.
+local function createCharacter()
+    MapSpawnSelect.instance:setVisible(false)
+    MapSpawnSelect.instance:useDefaultSpawnRegion()
+    MainScreen.instance.charCreationProfession:setVisible(false)
+    MainScreen.instance.charCreationMain:onOptionMouseDown({ internal = "NEXT" }, 0, 0)
+end
+
+-- The button "Load" of the menu, for the world of the run before.
+local function loadSinglePlayer()
+    MainScreen.continueLatestSave("Sandbox", "ehrprobe")
+    local hasCharacter = checkSavePlayerExists()
+    Out.note("LOAD hasCharacter=%s", tostring(hasCharacter))
+    if not hasCharacter then
+        createCharacter()
+    end
+end
+
 local function joinServer()
     ConnectToServer.instance:connect(MainScreen.instance.bottomPanel, "", config.user, config.password, "127.0.0.1", "",
         config.port, "", false, true, 1)
@@ -57,22 +75,19 @@ local function onMenuTick()
         Out.note("START " .. config.mode)
         if config.mode == "single" then
             startSinglePlayer()
+        elseif config.mode == "load" then
+            loadSinglePlayer()
         else
             joinServer()
         end
     end
 end
 
--- A new character without the creation screens.
 local function onConnected()
     Out.note("CONNECTED hasCharacter=%s", tostring(checkSavePlayerExists()))
-    if checkSavePlayerExists() or not isPlayerProfileReceived() then
-        return
+    if not checkSavePlayerExists() and isPlayerProfileReceived() then
+        createCharacter()
     end
-    MapSpawnSelect.instance:setVisible(false)
-    MapSpawnSelect.instance:useDefaultSpawnRegion()
-    MainScreen.instance.charCreationProfession:setVisible(false)
-    MainScreen.instance.charCreationMain:onOptionMouseDown({ internal = "NEXT" }, 0, 0)
 end
 
 local function onConnectFailed(message, detail)

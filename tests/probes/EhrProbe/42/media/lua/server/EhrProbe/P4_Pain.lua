@@ -1,10 +1,15 @@
--- Probe 4: pain and stiffness we add to a body part can be taken back exactly. Each case uses a pair of body parts: both
--- get the same vanilla values and the same injury, only the left one gets ours.
+-- Probe 4: pain and muscle strain that the real mod adds to a body part come off again. Each case uses a pair of body
+-- parts: both get the same vanilla values and the same injury, only the left one gets ours.
+
+-- A multiplayer client loads this folder too.
+if isClient() then
+    return
+end
 
 local Out = require "EhrProbe/Out"
 local Script = require "EhrProbe/Script"
 local Beat = require "EhrProbe/Beat"
-local Ledger = require "EhrProbe/Ledger"
+local Runtime = require "EHR2/Server/Runtime"
 
 -- BodyPart.DamageUpdate lowers the fields by this much per unit of GameTime:getMultiplier(). Only the checks use it.
 local RATE = { pain = 0.005, stiffness = 0.002 }
@@ -21,30 +26,49 @@ local CASES = {
     { name = "stiffness that does not fade", kind = "stiffness", part = "Foot", start = 20, add = 10, paused = true },
 }
 
+-- What a health module of the mod would ask for in every step.
+local wishes = {}
+
+local function ask(patient)
+    for _, wish in ipairs(wishes) do
+        patient.body[wish.kind](patient.body, wish.part, P4.SHARE, { by = "probe" })
+    end
+end
+
+Runtime.onStep("probe", ask)
+
 local function part(player, name)
     return player:getBodyDamage():getBodyPart(BodyPartType[name])
 end
 
-local function change(case, body, value)
-    Ledger.write(case[body], case.kind, value)
+local function read(case, body)
+    if case.kind == "pain" then
+        return case[body]:getAdditionalPain()
+    end
+    return case[body]:getStiffness()
 end
 
-local function read(case, body)
-    return Ledger.read(case[body], case.kind)
+local function change(case, body, value)
+    if case.kind == "pain" then
+        case[body]:setAdditionalPain(value)
+    else
+        case[body]:setStiffness(value)
+    end
+end
+
+-- A wish reaches the body with the next step and the beat after it.
+local function waitForStep()
+    Script.gameMinutes(1.2)
+    Beat.wait(3)
 end
 
 function P4.run(player)
-    local want = P4.SHARE
+    wishes = {}
     for _, case in ipairs(CASES) do
         case.left, case.right = part(player, case.part .. "_L"), part(player, case.part .. "_R")
         change(case, "left", case.start)
         change(case, "right", case.start)
-        case.ledger = Ledger.new(case.left, case.kind, 0)
-    end
-    local function settle()
-        for _, case in ipairs(CASES) do
-            Ledger.settle(case.ledger, want)
-        end
+        wishes[#wishes + 1] = { kind = case.kind, part = case.part .. "_L" }
     end
     -- Exercise stops the fading of stiffness for hours. Here the same effect: what faded in this tick is given back.
     local function pause()
@@ -56,20 +80,19 @@ function P4.run(player)
             end
         end
     end
-    local stopSettling, stopPausing = Beat.every(settle), Script.everyTick(pause)
+    local stopPausing = Script.everyTick(pause)
 
-    Beat.wait(24)
+    waitForStep()
     for _, case in ipairs(CASES) do
         case.share = read(case, "left") - read(case, "right")
-        case.shareWanted = case.kind == "pain" and want or math.min(want, 90 - read(case, "right"))
-        case.before = read(case, "right")
+        case.shareWanted = case.kind == "pain" and P4.SHARE or math.min(P4.SHARE, 90 - read(case, "right"))
         for _, body in ipairs({ "left", "right" }) do
             change(case, body, case.set or read(case, body) + case.add)
         end
     end
-    Beat.wait(24)
-    want = 0
-    Beat.wait(3)
+    waitForStep()
+    wishes = {}
+    waitForStep()
     for _, case in ipairs(CASES) do
         local left, right = read(case, "left"), read(case, "right")
         -- On a part without vanilla pain our share fades until the next beat, and an injury loses as much.
@@ -80,34 +103,24 @@ function P4.run(player)
             "our share %.2f (wanted %.2f); after removal %.4f, untouched twin %.4f", case.share, case.shareWanted, left,
             right)
     end
-    local example = CASES[1]
-    Out.info("p4.fading", "untouched part: 20 -> %.2f, +15, -> %.2f", example.before, read(example, "right"))
-    stopSettling()
     stopPausing()
 end
 
--- For the restart: a twin pair again, our share stays on the left part and is remembered in the saved state.
-function P4.keep(player, state)
-    local left, right = part(player, "LowerLeg_L"), part(player, "LowerLeg_R")
-    left:setAdditionalPain(60)
-    right:setAdditionalPain(60)
-    local ledger = Ledger.new(left, "pain", 0)
-    local function settle()
-        Ledger.settle(ledger, P4.SHARE)
-        state.share = ledger.ours
-    end
-    Beat.every(settle)
-    Beat.wait(2)
+-- For the restart: a twin pair again. The server stops while the left part has our share.
+function P4.keep(player)
+    part(player, "LowerLeg_L"):setAdditionalPain(60)
+    part(player, "LowerLeg_R"):setAdditionalPain(60)
+    wishes = { { kind = "pain", part = "LowerLeg_L" } }
+    waitForStep()
 end
 
-function P4.release(player, state)
+-- After the restart nobody asks for the pain any more. joined: what the copy said when the player appeared.
+function P4.released(player, joined, state)
+    waitForStep()
     local left, right = part(player, "LowerLeg_L"), part(player, "LowerLeg_R")
-    local before = left:getAdditionalPain()
-    local ledger = Ledger.new(left, "pain", state.share)
-    Ledger.settle(ledger, 0)
-    Out.check("p4.after_restart", before > right:getAdditionalPain() + P4.SHARE - 1
-        and math.abs(left:getAdditionalPain() - right:getAdditionalPain()) <= 0.3,
-        "loaded %.2f with our share %.2f, after removal %.3f, untouched twin %.3f", before, state.share,
+    Out.check("p4.after_restart", joined.share and joined.share > P4.SHARE - 1 and right:getAdditionalPain() > 1
+        and math.abs(left:getAdditionalPain() - right:getAdditionalPain()) <= 0.3 and not state.applied.pain.LowerLeg_L,
+        "our share in the saved state %s; now %.3f, untouched twin %.3f", tostring(joined.share),
         left:getAdditionalPain(), right:getAdditionalPain())
 end
 

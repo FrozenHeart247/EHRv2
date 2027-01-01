@@ -17,6 +17,7 @@ local PROBES = {
     cold = require "EhrProbe/P3_Cold",
     p4 = require("EhrProbe/P4_Pain").run,
     p5 = require "EhrProbe/P5_Heat",
+    blood = require "EhrProbe/P6_Blood",
     spoil = P2.spoil,
     rejoin = P2.rejoined,
     restarted = P2.restarted,
@@ -24,14 +25,16 @@ local PROBES = {
     crashed = P2.crashed,
     death = P2.death,
     reborn = P2.reborn,
+    loaded = P2.loaded,
+    spoiledcrash = P2.spoiledCrash,
+    spoiledcrashed = P2.spoiledCrashed,
 }
 
--- Before these the client leaves, and the launcher starts it again.
+-- On a server the client leaves before these, and the launcher starts it again.
 local NEEDS_REJOIN = { rejoin = true, reborn = true }
 
 local config = Out.config()
 local started, isReady = false, false
-local stampedMinute = nil
 
 local function currentPlayer()
     if not isServer() then
@@ -45,17 +48,27 @@ local function ready()
     return isReady
 end
 
+-- The mod looks at the players twice a second. Until then a player who has just appeared has no state.
+local function waitForState(player)
+    local function hasState()
+        return State.living(player) ~= nil
+    end
+    Script.waitFor(hasState, 30)
+end
+
 local function run()
     local player = currentPlayer()
+    waitForState(player)
     Out.note("probes %s, %s minutes per day, god mode %s, %.3f h lived", config.probes,
         tostring(getGameTime():getMinutesPerDay()), tostring(player:isGodMod()), player:getHoursSurvived())
     for name in string.gmatch(config.probes, "%w+") do
         Out.note("BEGIN " .. name)
-        if NEEDS_REJOIN[name] then
+        if isServer() and NEEDS_REJOIN[name] then
             isReady = false
             Link.ask(player, "finish")
             Script.waitFor(ready, 600)
             player = currentPlayer()
+            waitForState(player)
         end
         PROBES[name](player)
     end
@@ -74,19 +87,6 @@ local function start()
     if not started then
         started = true
         Script.start(run, done)
-    end
-end
-
--- The guard looks at modData every tick, and once per game minute the state gets the hours it belongs to.
-local function guard()
-    local player = currentPlayer()
-    if not player then
-        return
-    end
-    local state = State.look(player)
-    local minute = math.floor(getGameTime():getWorldAgeHours() * 60)
-    if minute ~= stampedMinute then
-        stampedMinute, state.hours = minute, player:getHoursSurvived()
     end
 end
 
@@ -130,14 +130,13 @@ end
 -- Written after the player in single player, so it only reports.
 local function onSave()
     local player = currentPlayer()
-    if player and not isServer() and State.live[player:getUsername()] then
-        Out.note("SAVING %.4f h, intact=%s", State.live[player:getUsername()].hours, tostring(State.isIntact(player)))
+    local state = player and not isServer() and State.living(player)
+    if state then
+        Out.note("SAVING %.4f h, intact=%s", state.hours, tostring(State.isIntact(player)))
     end
 end
 
 if config.probes then
-    -- In single player the game saves between two OnTick, but never before OnTickEvenPaused of the same frame.
-    Events[isServer() and "OnTick" or "OnTickEvenPaused"].Add(guard)
     Events.OnTick.Add(onTick)
     Events.OnClientCommand.Add(onClientCommand)
     Events.OnSave.Add(onSave)

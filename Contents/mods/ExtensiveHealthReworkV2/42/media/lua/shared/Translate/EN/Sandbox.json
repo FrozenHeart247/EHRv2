@@ -1,0 +1,19 @@
+{
+    "Sandbox_EHR_Blood": "EHR: Blood",
+    "Sandbox_EHR_BloodLossMultiplier": "Blood loss speed",
+    "Sandbox_EHR_BloodLossMultiplier_tooltip": "Multiplies the blood lost from open wounds. The stronger a wound bleeds in the game itself, the more it drains. At 2.0 (default) a deep wound takes up to 770 ml per real minute out of 5000 ml, a cut up to 70 ml, a scratch up to 14 ml, whatever the length of the day. Cuts, bites and scratches take nothing once 2000 ml are left. At 1.0 everything is half as fast, and weak deep wounds stop bleeding before they kill.",
+    "Sandbox_EHR_BloodThresholdHealthy": "Healthy above, %% of blood",
+    "Sandbox_EHR_BloodThresholdHealthy_tooltip": "With at least this much blood there are no effects. Below it the character tires faster: endurance stays under 70%%.",
+    "Sandbox_EHR_BloodThresholdMild": "Mild blood loss above, %% of blood",
+    "Sandbox_EHR_BloodThresholdMild_tooltip": "Below this the blood loss is moderate: endurance stays under 45%%. Must be at least 5 lower than the setting above, otherwise 5 below it is used.",
+    "Sandbox_EHR_BloodThresholdModerate": "Moderate blood loss above, %% of blood",
+    "Sandbox_EHR_BloodThresholdModerate_tooltip": "Below this the blood loss is critical: endurance stays under 20%%. Must be at least 5 lower than the setting above, otherwise 5 below it is used. Below 20%% of blood the character can die at any minute, this limit is fixed.",
+    "Sandbox_EHR_BloodRegenEnabled": "Body makes new blood",
+    "Sandbox_EHR_BloodRegenEnabled_tooltip": "Lost blood comes back with time once nothing bleeds. When off, it does not come back by itself.",
+    "Sandbox_EHR_BloodRegenDelayHours": "New blood starts after, game hours",
+    "Sandbox_EHR_BloodRegenDelayHours_tooltip": "How long nothing may bleed before the body starts to make new blood. Any new bleeding starts the wait again.",
+    "Sandbox_EHR_BloodRegenRatePerHour": "New blood, ml per game hour",
+    "Sandbox_EHR_BloodRegenRatePerHour_tooltip": "A calm character without hunger, thirst or pain, rested or asleep, makes blood one and a half times faster.",
+    "Sandbox_EHR_BloodRegenMinimumPercent": "No new blood below, %% of blood",
+    "Sandbox_EHR_BloodRegenMinimumPercent_tooltip": "With less blood than this the body cannot recover by itself. Cuts, bites and scratches alone never go that far: they stop here, or at 2000 ml if this is lower."
+}

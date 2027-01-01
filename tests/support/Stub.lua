@@ -7,7 +7,8 @@
 -- A method the class does not have cannot be stubbed, and a call with a wrong number or type of arguments fails, as
 -- it does in the game. Checking names alone is not enough: getDoor exists, but getDoor(true) fails in 42.23.
 
-local Stub = {}
+-- calls: how many calls into the game were made so far.
+local Stub = { calls = 0 }
 
 local classOf = {}
 
@@ -63,6 +64,7 @@ local function checked(className, method, body)
         local count, args = select("#", ...), { ... }
         for _, signature in ipairs(signatures) do
             if matches(signature, count, args) then
+                Stub.calls = Stub.calls + 1
                 return body(self, ...)
             end
         end

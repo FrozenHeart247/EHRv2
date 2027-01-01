@@ -3,7 +3,8 @@
 //   node tools/probe.mjs single        a new single-player world
 //   node tools/probe.mjs server        a dedicated server with one client: probes, rejoin, restart, crash, new character
 //   node tools/probe.mjs lifestyle     the state probe on a server against the real server code of Lifestyle: Hobbies
-//   node tools/probe.mjs single p3     only these probes (p1 p5 cold p3 p4 p2); p3,p4 for several
+//   node tools/probe.mjs single core   only what the mod itself does: blood, pain, state; "server core" as well
+//   node tools/probe.mjs single p3     only these probes (p1 p5 cold p3 p4 blood p2); p3,p4 for several
 //   node tools/probe.mjs single p3 27  with this DayLength of the sandbox settings (4 is the usual 90 minutes)
 //
 // Needs Node 22.5+ and the installed game. Everything the game writes goes to .build/probe, the server listens on
@@ -134,7 +135,9 @@ function java(name, data, memory, mainAndArguments, properties, onText) {
   return child;
 }
 
-const isOurError = (line) => /\b(ERROR|WARN)|Exception/.test(line)
+// The mod warns when it has to take an older copy of the state. One probe spoils the newer one on purpose.
+const isOldCopy = (line) => /WARNING: .*using the second copy of/.test(line);
+const isOurError = (line) => !isOldCopy(line) && /\b(ERROR|WARN)|Exception/.test(line)
   && /EHR2|EhrProbe|IndoorClimate2|ExtensiveHealthReworkV2|IndoorClimateV2|EHR V2|Evolved V2|Indoor Climate V2/.test(line)
   && !/NoSuchFileException.*(AnimSets|actiongroups)/.test(line);
 
@@ -191,17 +194,20 @@ function savedState(data, table, tag) {
     throw new Error(`unknown value type ${type} at ${at}`);
   };
   const modData = bytes.readInt8(at++) ? readTable() : {};
-  const state = modData.EhrProbeState;
+  const state = modData.EHR2;
   return { state, text: state ? JSON.stringify(state) : 'missing' };
 }
 
-const probesOr = (all) => only.replaceAll(',', ' ') || all;
+// The probes about the game itself need not run again with every change of the mod.
+const isWhole = !only || only === 'core';
+const bodyProbes = only === 'core' ? 'blood p4' : 'p1 p5 cold p3 p4 blood';
+const probesOr = (all) => (isWhole ? all : only.replaceAll(',', ' '));
 const isOurs = (saved, nonce) => saved?.state?.nonce === nonce;
 
 async function single() {
   const data = path.join(ROOT, '.build/probe/single');
   prepareClient(data);
-  configure(data, { mode: 'single', probes: probesOr('p1 p5 cold p3 p4 p2'), daylength: dayLength, x: 11699, y: 6901 });
+  configure(data, { mode: 'single', probes: probesOr(`${bodyProbes} p2`), daylength: dayLength, x: 11699, y: 6901 });
   const seen = { text: '' };
   const client = startClient(data, (text) => {
     seen.text += `${text}\n`;
@@ -212,13 +218,31 @@ async function single() {
   if (!/^FINISHED$/m.test(seen.text)) report('FAIL', 'single run', 'ended before the last probe was done');
   const nonce = seen.text.match(/^NONCE (.*)/m)?.[1];
   if (!nonce) return;
-  const hours = Number(seen.text.match(/^SAVING ([\d.]+) h/m)?.[1]);
+  // The last one: the game also saves when a sleeper wakes up.
+  const hours = Number([...seen.text.matchAll(/^SAVING ([\d.]+) h/gm)].at(-1)?.[1]);
   const exit = savedState(data, 'localPlayers', 'exit');
   for (const tag of Object.keys(seen).filter((key) => key.startsWith('autosave'))) {
     report(isOurs(seen[tag], nonce) ? 'PASS' : 'FAIL', `disk ${tag}`, `attacked every 30 ms, on disk: ${seen[tag].text}`);
   }
   report(isOurs(exit, nonce) && Math.abs(exit.state.hours - hours) < 0.001 ? 'PASS' : 'FAIL', 'disk exit',
     `attacked every 30 ms, living state ${hours} h, on disk: ${exit.text}`);
+  if (isWhole) await loadAgain(data, nonce);
+}
+
+// The same world twice more, from the menu.
+async function loadAgain(data, nonce) {
+  const load = async (probes) => {
+    configure(data, { mode: 'load', probes });
+    let seen = '';
+    const client = startClient(data, (text) => { seen += `${text}\n`; });
+    await finished(client, 300, `${probes} run`);
+    if (!/^FINISHED$/m.test(seen)) report('FAIL', `${probes} run`, 'ended before the last probe was done');
+    return seen;
+  };
+  // There the character dies, and the next load needs a new one.
+  const restored = (await load('loaded death')).match(/^RESTORED (.*)/m)?.[1];
+  report(restored === nonce ? 'PASS' : 'FAIL', 'state after loading the save', `${restored}; wanted ${nonce}`);
+  await load('reborn');
 }
 
 async function server() {
@@ -229,6 +253,7 @@ async function server() {
   const saved = {};
   const read = (tag) => { saved[tag] = savedState(serverData, 'networkPlayers', tag); };
   let seen = '';
+  let oldCopies = 0;
 
   // One life of the server process with one client at a time.
   const session = async (probes, lastRequest = 'quit') => {
@@ -240,6 +265,7 @@ async function server() {
     let request = '';
     const host = startServer(serverData, (text, line) => {
       seen += `${text}\n`;
+      if (isOldCopy(line)) oldCopies += 1;
       if (line.includes('SERVER STARTED')) up(true);
       const asked = text.match(/^HOST (\w+) ?(.*)/);
       if (asked) request = asked[1];
@@ -270,12 +296,15 @@ async function server() {
     if (request !== lastRequest) report('FAIL', 'server run', `${probes}: ended before the last probe was done`);
   };
 
-  if (only) return session(probesOr());
+  if (!isWhole) return session(probesOr());
   const isLifestyle = mode === 'lifestyle';
-  await session(isLifestyle ? 'p2 spoil rejoin' : 'p1 p5 cold p3 p4 p2 spoil rejoin');
+  await session(isLifestyle ? 'p2 spoil rejoin' : `${bodyProbes} p2 spoil rejoin`);
   read('quit');
   await session(isLifestyle ? 'restarted' : 'restarted crash', isLifestyle ? 'quit' : 'kill');
-  if (!isLifestyle) await session('crashed death reborn');
+  if (!isLifestyle) {
+    await session('crashed spoiledcrash', 'kill');
+    await session('spoiledcrashed death reborn');
+  }
 
   const nonce = seen.match(/^NONCE (.*)/m)?.[1] ?? 'none';
   const check = (tag, passed, what) => report(passed ? 'PASS' : 'FAIL', `disk ${tag}`, `${what}: ${saved[tag]?.text}`);
@@ -286,8 +315,10 @@ async function server() {
   }
   if (!isLifestyle) check('periodic', isOurs(saved.periodic, nonce), 'attacked for 200 s, the 180 s save, our state expected');
   const restored = [...seen.matchAll(/^RESTORED (.*)/gm)].map((match) => match[1]);
+  if (!isLifestyle) check('spoiled', saved.spoiled && !saved.spoiled.state, 'control without the guard, nothing expected');
   report(restored.length === (isLifestyle ? 1 : 2) && restored.every((value) => value === nonce) ? 'PASS' : 'FAIL',
     'state after every restart', `${restored.join(', ')}; wanted ${nonce}`);
+  report(oldCopies === (isLifestyle ? 0 : 1) ? 'PASS' : 'FAIL', 'warnings about an older copy', `${oldCopies}`);
   if (isLifestyle && !/^Lifestyle: the real mod$/m.test(seen)) report('FAIL', 'Lifestyle', 'the real mod was not loaded');
 }
 

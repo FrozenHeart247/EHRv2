@@ -1,5 +1,6 @@
 import java.io.InputStream;
 import java.lang.annotation.Annotation;
+import java.lang.reflect.Field;
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
@@ -111,6 +112,8 @@ public final class KahluaRunner {
         set(host, "signatures", function(a -> signatures((String) a[0], (String) a[1])));
         set(host, "isAssignable", function(a -> gameClass((String) a[0]).isAssignableFrom(gameClass((String) a[1]))));
         set(host, "gameFunctions", function(a -> gameFunctions()));
+        set(host, "hasField", function(a -> hasField((String) a[0], (String) a[1])));
+        set(host, "float32", function(a -> (double) ((Double) a[0]).floatValue()));
         set(host, "classMentions", function(a -> classMentions((String) a[0], (String) a[1])));
         return host;
     }
@@ -219,6 +222,16 @@ public final class KahluaRunner {
             }
         }
         return list(new ArrayList<>(names));
+    }
+
+    /** True when the class has a public static field with this name, as Lua sees it: CharacterStat.PAIN. */
+    private boolean hasField(String className, String name) throws Exception {
+        for (Field field : gameClass(className).getFields()) {
+            if (field.getName().equals(name) && Modifier.isStatic(field.getModifiers())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** True when the class file holds exactly this string as a constant. Used to check event names. */

@@ -1,5 +1,7 @@
--- The in-game probes of tests/probes: their files compile on the game's VM, and the parts that stage 1 will build on
--- (step runner, state guard, pain ledger) do what the probes expect of them.
+-- The in-game probes of tests/probes: their files compile on the game's VM, and the step runner waits as it should.
+
+local World = require "support/World"
+local Game = require "support/Game"
 
 local ROOT = "tests/probes/EhrProbe/42/media/lua/"
 
@@ -69,138 +71,77 @@ test("a sequence waits for real time, game time and conditions", function()
     check.equal(finished, true)
 end)
 
--- A server with one player "ann". restart() forgets everything that is not on disk.
-local function newServer()
-    local server = { disk = {}, hours = 5 }
-    function server.restart()
-        local env = newEnv({ ["EhrProbe/Out"] = { note = function() end } })
-        env.isServer = function() return true end
-        env.getTimestampMs = function() return tostring({}) end
-        env.ModData = { getOrCreate = function(key)
-            server.disk[key] = server.disk[key] or {}
-            return server.disk[key]
-        end }
-        server.State = loadModule("server/EhrProbe/State.lua", env)()
-    end
-    function server.join(modData)
-        local player = { modData = modData }
-        function player:getUsername() return "ann" end
-        function player:getModData() return self.modData end
-        function player:getHoursSurvived() return server.hours end
-        server.player = player
-        return server.State.look(player), server.State.source
-    end
-    server.restart()
-    return server
-end
-
-local function forged(hours)
-    return { EhrProbeState = { nonce = "FORGED", forged = true, hours = hours } }
-end
-
-test("the guard puts the living state back", function()
-    local server = newServer()
-    local living = server.join({})
-    for _, attack in ipairs({ forged(5), {} }) do
-        server.player.modData.EhrProbeState = attack.EhrProbeState
-        check.isTrue(server.State.look(server.player) == living, "living state kept")
-        check.isTrue(server.player.modData.EhrProbeState == living, "modData repaired")
-    end
-end)
-
-test("a rejoin takes server memory, a restart the second copy, whatever modData says", function()
-    local server = newServer()
-    local living = server.join({})
-    living.hours = 5
-    local state, source = server.join(forged(5))
-    check.equal(source, "memory")
-    check.isTrue(state == living)
-    server.restart()
-    state, source = server.join(forged(5))
-    check.equal(source, "backup")
-    check.equal(state.forged, nil)
-    server.restart()
-    state, source = server.join({})
-    check.equal(source, "backup")
-end)
-
-test("after a crash the newer modData wins over an old second copy", function()
-    local server = newServer()
-    server.join({}).hours = 5
-    server.restart()
-    server.hours = 7
-    local state, source = server.join({ EhrProbeState = { nonce = "row", hours = 6.99 } })
-    check.equal(source, "saved")
-    check.equal(state.nonce, "row")
-end)
-
-test("a new character never inherits a state", function()
-    local server = newServer()
-    local old = server.join({})
-    old.hours = 5
-    server.hours = 0
-    local state, source = server.join(forged(0))
-    check.equal(source, "new")
-    check.isTrue(state ~= old and not state.forged, "clean state")
-    -- Someone who died in the first minutes leaves nothing to the next character either.
-    state.hours = 0.01
-    state.sick = true
-    server.hours = 0.01
-    state, source = server.join({})
-    check.equal(source, "new")
-    check.equal(state.sick, nil)
-end)
-
--- A body part as the game treats it, stepped at the given ticks per second. Returns ours and an untouched twin.
-local function runLedger(case)
-    local Ledger = loadModule("server/EhrProbe/Ledger.lua", newEnv())()
-    local cap, rate = case.kind == "pain" and math.huge or 100, case.kind == "pain" and 0.005 or 0.002
-    local function newPart()
-        local part = { value = case.start }
-        function part:getAdditionalPain() return self.value end
-        part.getStiffness = part.getAdditionalPain
-        function part:setAdditionalPain(value) self.value = math.max(0, math.min(cap, value)) end
-        part.setStiffness = part.setAdditionalPain
-        return part
-    end
-    local left, right = newPart(), newPart()
-    local ledger, units, multiplier = Ledger.new(left, case.kind, 0), 0, 48 / case.fps
-    local function run(seconds, want)
-        for _ = 1, seconds * case.fps do
-            for _, part in ipairs({ left, right }) do
-                part:setStiffness(part.value - (case.paused and 0 or rate * multiplier))
-            end
-            units = units + multiplier
-            if units >= 24 then
-                units = 0
-                Ledger.settle(ledger, want)
+-- Lets the files of the probes find each other and the real mod.
+local function connectProbes(world)
+    local env, loaded = world.env, {}
+    env.coroutine = coroutine
+    env.require = function(path)
+        if not path:find("^EhrProbe/") then
+            return world:require(path)
+        end
+        for _, folder in ipairs({ "shared/", "client/", "server/" }) do
+            if not loaded[path] and host.exists(ROOT .. folder .. path .. ".lua") then
+                loaded[path] = { loadModule(folder .. path .. ".lua", env)() }
             end
         end
+        return loaded[path][1]
     end
-    run(10, 30)
-    for _, part in ipairs({ left, right }) do
-        part:setStiffness(case.set or part.value + case.add)
+    env.getModStorage = function()
+        return { reader = function() return nil end }
     end
-    run(10.5, 30)
-    run(3, 0)
-    return left.value, right.value
+    return env
 end
 
-test("our pain and stiffness come off exactly at any frame rate", function()
-    for _, fps in ipairs({ 10, 30, 60, 244 }) do
-        for _, case in ipairs({
-            { kind = "pain", start = 20, add = 15 },
-            { kind = "pain", start = 20, set = 0 },
-            { kind = "pain", start = 0, add = 15, tolerance = 0.13 },
-            { kind = "stiffness", start = 20, add = 10 },
-            { kind = "stiffness", start = 80, add = 5 },
-            { kind = "stiffness", start = 20, add = 10, paused = true },
-            { kind = "stiffness", start = 10, set = 100 },
-        }) do
-            case.fps = fps
-            local ours, twin = runLedger(case)
-            check.isTrue(math.abs(ours - twin) <= (case.tolerance or 0.001), string.format(
-                "%s %d at %d fps: %.3f, twin %.3f", case.kind, case.start, fps, ours, twin))
+-- The game loads the folder "server" there too.
+test("the server's probe files do nothing on a multiplayer client", function()
+    local world = World.start({ role = "client", mods = { "ExtensiveHealthReworkV2" } })
+    local env = connectProbes(world)
+    for _, name in ipairs({ "State", "P2_State", "P4_Pain", "P6_Blood", "Main" }) do
+        env.require("EhrProbe/" .. name)
+    end
+end)
+
+-- A run in the real game takes minutes, so the sequences that watch the real mod are tried here first.
+local function playProbe(name)
+    local game = Game.new()
+    local player = game:newPlayer({ username = "ann", hours = 5 })
+    game.players = { player }
+    local world = World.start({ role = "single", mods = { "ExtensiveHealthReworkV2" }, game = game })
+    local env, fps = connectProbes(world), 60
+    env.getText = function(key) return "text of " .. key:gsub("Sandbox_", "") end
+    env.getPlayer = function() return player end
+    env.setGameSpeed = function(speed) game.speed = speed == 4 and 40 or 1 end
+    env.getSleepingEvent = function() return { setPlayerFallAsleep = function() end } end
+    env.getPerformance = function()
+        return { setFramerate = function(_, value) fps = value end }
+    end
+    world:fire("OnGameStart")
+    local Script, State = env.require("EhrProbe/Script"), env.require("EhrProbe/State")
+    env.require("EhrProbe/Client")
+    local probe, finished = env.require("EhrProbe/" .. name), nil
+    world.env.Events.OnTick.Add(Script.onTick)
+    game.isBodyAlive = true
+    game:play(world, 10, fps)
+    Script.start(function() (type(probe) == "table" and probe.run or probe)(player) end, function(ok) finished = ok end)
+    for _ = 1, 400 do
+        if finished == nil then
+            game:play(world, 1, fps)
         end
     end
+    check.equal(finished, true, "the probe came to its end")
+    check.isTrue(State.living(player) ~= nil, "the player is alive")
+    local passed = 0
+    for _, line in ipairs(world.log) do
+        check.isTrue(not line:find("RESULT FAIL", 1, true), line)
+        passed = passed + (line:find("RESULT PASS", 1, true) and 1 or 0)
+    end
+    return passed
+end
+
+test("the blood probe passes on the stand", function()
+    check.isTrue(playProbe("P6_Blood") >= 11, "enough checks")
+end)
+
+test("the pain probe passes on the stand", function()
+    check.equal(playProbe("P4_Pain"), 7)
 end)

@@ -1,0 +1,79 @@
+VERSION = 1,
+
+option ExtensiveHealthRework.BloodLossMultiplier
+{
+    type = double,
+    min = 0.5,
+    max = 5.0,
+    default = 2.0,
+    page = EHR_Blood,
+    translation = EHR_BloodLossMultiplier,
+}
+
+option ExtensiveHealthRework.BloodThresholdHealthy
+{
+    type = integer,
+    min = 70,
+    max = 100,
+    default = 85,
+    page = EHR_Blood,
+    translation = EHR_BloodThresholdHealthy,
+}
+
+option ExtensiveHealthRework.BloodThresholdMild
+{
+    type = integer,
+    min = 60,
+    max = 95,
+    default = 80,
+    page = EHR_Blood,
+    translation = EHR_BloodThresholdMild,
+}
+
+option ExtensiveHealthRework.BloodThresholdModerate
+{
+    type = integer,
+    min = 50,
+    max = 90,
+    default = 70,
+    page = EHR_Blood,
+    translation = EHR_BloodThresholdModerate,
+}
+
+option ExtensiveHealthRework.BloodRegenEnabled
+{
+    type = boolean,
+    default = true,
+    page = EHR_Blood,
+    translation = EHR_BloodRegenEnabled,
+}
+
+option ExtensiveHealthRework.BloodRegenDelayHours
+{
+    type = double,
+    min = 0.5,
+    max = 336.0,
+    default = 2.0,
+    page = EHR_Blood,
+    translation = EHR_BloodRegenDelayHours,
+}
+
+option ExtensiveHealthRework.BloodRegenRatePerHour
+{
+    type = integer,
+    min = 10,
+    max = 200,
+    default = 50,
+    page = EHR_Blood,
+    translation = EHR_BloodRegenRatePerHour,
+}
+
+option ExtensiveHealthRework.BloodRegenMinimumPercent
+{
+    type = integer,
+    min = 10,
+    max = 70,
+    default = 30,
+    page = EHR_Blood,
+    translation = EHR_BloodRegenMinimumPercent,
+}

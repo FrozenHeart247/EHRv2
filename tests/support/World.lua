@@ -6,6 +6,7 @@
 --   world:require("EHR2/Game/Air")     a module of the running mods
 
 local Stub = require "support/Stub"
+local Game = require "support/Game"
 
 local World = {}
 World.__index = World
@@ -58,6 +59,7 @@ local function newGlobals(world, role)
             getAirTemperatureForCharacter = function() return world.gameAirC end,
         })
     end
+    world.game:install(env)
     env.require = function(name)
         return world:require(name)
     end
@@ -100,10 +102,11 @@ function World:logText()
     return table.concat(self.log, "\n")
 end
 
--- options: role, mods, backwards (load each folder's files in reverse order)
+-- options: role, mods, backwards (load each folder's files in reverse order), game (see Game.lua)
 function World.start(options)
     local world = setmetatable({
         mods = options.mods, log = {}, handlers = {}, ran = {}, missing = {}, gameAirC = 10,
+        game = options.game or Game.new(),
     }, World)
     world.env = newGlobals(world, options.role)
     for _, folder in ipairs(World.FOLDERS[options.role]) do

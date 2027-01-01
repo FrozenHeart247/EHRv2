@@ -7,7 +7,7 @@
 | Extensive Health Rework Evolved V2 | `ExtensiveHealthReworkV2` | Основной мод |
 | Indoor Climate V2 | `IndoorClimateV2` | Необязательный аддон: температура в помещениях. Требует основной мод |
 
-Сейчас это каркас: моды загружаются и связываются, игровых механик ещё нет. Устройство и этапы описаны в [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+Готовы ядро и первая механика, кровопотеря. Интерфейса ещё нет. Устройство и этапы описаны в [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Проверки
 
@@ -47,6 +47,12 @@ node tools/probe.mjs single
 
 ```powershell
 node tools/probe.mjs server
+```
+
+Только то, что делает сам мод: кровь, боль, сохранение и загрузка, смерть и новый персонаж. Около 6 минут, игра запускается три раза. Так же работает `server core`, около 15 минут:
+
+```powershell
+node tools/probe.mjs single core
 ```
 
 Сохранение состояния вместе с настоящим серверным кодом Lifestyle, около 6 минут. Нужна подписка на Lifestyle: Hobbies:

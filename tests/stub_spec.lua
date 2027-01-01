@@ -35,3 +35,10 @@ test("unknown events are refused", function()
     check.raises(function() world.env.Events.OnServerStart.Add(answer) end, "no event OnServerStart")
     world.env.Events.OnServerStarted.Add(answer)
 end)
+
+test("constants are refused when the class has no such field", function()
+    local env = World.start({ role = "server", mods = {} }).env
+    check.raises(function() return env.CharacterStat.Hunger end, "has no Hunger")
+    check.raises(function() return env.BodyPartType.Arm_L end, "has no Arm_L")
+    check.isTrue(env.CharacterStat.HUNGER ~= nil and env.BodyPartType.ForeArm_L ~= nil, "real names")
+end)

@@ -31,7 +31,7 @@ for _, name in ipairs({ "assert", "error", "ipairs", "math", "pairs", "pcall", "
     LUA[name] = true
 end
 
-local GAME = { Events = true }
+local GAME = { Events = true, ModData = true, SandboxVars = true, CharacterStat = true, BodyPartType = true }
 for _, name in ipairs(host.gameFunctions()) do
     GAME[name] = true
 end

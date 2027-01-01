@@ -108,9 +108,9 @@ $ready = "role: server, air: $($case.Air)"
 if (-not ($lines | Where-Object { $_.Contains($ready) })) { $failures += "no log line with: $ready" }
 
 # Every problem that names our mods counts, except the game's own complaint that a mod has no animation
-# folders, which it writes for every such mod.
+# folders and its note about translations, which it writes for every such mod. Texts of all mods are merged.
 $ours = 'EHR2|IndoorClimate2|ExtensiveHealthReworkV2|IndoorClimateV2|Extensive Health Rework Evolved V2|Indoor Climate V2'
-$noise = 'NoSuchFileException: .*\\media\\(AnimSets|actiongroups) '
+$noise = 'NoSuchFileException: .*\\media\\(AnimSets|actiongroups) |overrides media/lua/shared/translate/'
 $named = @($lines | Where-Object { $_ -match $ours -and $_ -notmatch $noise })
 $failures += @($named | Where-Object { $_ -match 'ERROR|WARN|Exception|not found|broken modid|overrides' })
 
