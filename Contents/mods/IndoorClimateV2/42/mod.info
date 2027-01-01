@@ -1,0 +1,10 @@
+name=Indoor Climate V2 (EHR V2 addon)
+id=IndoorClimateV2
+author=Frozen_Heart
+description=Optional addon for Extensive Health Rework Evolved V2: room temperatures, heaters and fans. Early development version: it has no gameplay yet.
+modversion=0.1.0
+versionMin=42.23.0
+require=\ExtensiveHealthReworkV2
+incompatible=\IndoorClimateLiteB42,\IndoorClimateRedone
+poster=indoorclimate2_poster.png
+icon=indoorclimate2_icon.png

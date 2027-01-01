@@ -1,0 +1,9 @@
+name=Extensive Health Rework Evolved V2
+id=ExtensiveHealthReworkV2
+author=Frozen_Heart
+description=Blood, wounds, diseases and medication for Build 42, rebuilt from scratch. Early development version: it has no gameplay yet.
+modversion=0.1.0
+versionMin=42.23.0
+incompatible=\ExtensiveHealthReworkEvolved,\EHR,\ExtensiveHealthRedone
+poster=ehr2_poster.png
+icon=ehr2_icon.png
