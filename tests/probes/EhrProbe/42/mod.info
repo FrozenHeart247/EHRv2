@@ -1,0 +1,5 @@
+name=EHR V2 probes
+id=EhrProbe
+description=In-game measurements for the development of Extensive Health Rework Evolved V2. Not for playing.
+versionMin=42.23.0
+require=\ExtensiveHealthReworkV2
