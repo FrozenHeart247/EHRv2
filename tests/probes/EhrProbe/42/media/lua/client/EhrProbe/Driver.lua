@@ -30,6 +30,7 @@ local function startSinglePlayer()
     SandboxVars.Zombies = 6
     SandboxVars.DayLength = tonumber(config.daylength)
     SandboxVars.StartTime = 2
+    SandboxVars.ExtensiveHealthRework.MedicalWatchLootMultiplier = tonumber(config.watches)
     selectedDebugScenario = { name = "EhrProbe", startLoc = { x = tonumber(config.x), y = tonumber(config.y), z = 0 } }
     getWorld():setGameMode(GameMode.SANDBOX)
     getWorld():setMap("Muldraugh, KY")

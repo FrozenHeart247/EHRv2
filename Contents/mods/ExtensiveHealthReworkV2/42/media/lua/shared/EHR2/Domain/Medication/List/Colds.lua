@@ -10,10 +10,10 @@ Drugs.add({
     loads = { liver = 1 },
 })
 
--- Homemade.
 Drugs.add({
     item = "ExtensiveHealth.CommonColdTea",
     every = 3.5,
+    isHomemade = true,
     cures = { cold_remedy = 0.6 },
     relief = { fever = 0.25 },
 })
@@ -25,10 +25,10 @@ Drugs.add({
     loads = { drowsiness = 1 },
 })
 
--- Homemade.
 Drugs.add({
     item = "ExtensiveHealth.HomemadeCoughSyrup",
     every = 4,
+    isHomemade = true,
     relief = { cough = 0.30 },
     loads = { drowsiness = 0.5 },
 })

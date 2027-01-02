@@ -11,20 +11,22 @@ Rules.LAYERS = {
     { folder = "shared/EHR2/Domain/", uses = { "EHR2/Core/", "EHR2/Domain/" } },
     { folder = "shared/EHR2/Game/", uses = { "EHR2/Core/", "EHR2/Domain/", "EHR2/Game/" } },
     { folder = "shared/EHR2/Actions/", uses = { "EHR2/Game/", "TimedActions/" } },
+    { folder = "shared/EHR2/ViewModel/", uses = { "EHR2/Core/", "EHR2/Domain/", "EHR2/ViewModel/" } },
     { folder = "server/EHR2/Server/", uses = { "EHR2/Core/", "EHR2/Domain/", "EHR2/Game/", "EHR2/Server/" } },
-    { folder = "client/EHR2/Client/", uses = { "EHR2/Core/", "EHR2/Game/", "EHR2/Actions/", "EHR2/Client/", "ISUI/" } },
+    { folder = "client/EHR2/Client/", uses = { "EHR2/Core/", "EHR2/Game/", "EHR2/Actions/", "EHR2/ViewModel/", "EHR2/Client/",
+        "ISUI/", "XpSystem/", "PZAPI/" } },
     { folder = "shared/IndoorClimate2/", uses = { "EHR2/Core/", "EHR2/Game/", "IndoorClimate2/" } },
     { folder = "server/IndoorClimate2/", uses = { "EHR2/Core/", "EHR2/Game/", "IndoorClimate2/" } },
 }
 
 -- Modules of the game itself.
-local GAME_MODULES = { "TimedActions/", "ISUI/" }
+local GAME_MODULES = { "TimedActions/", "ISUI/", "XpSystem/", "PZAPI/" }
 
 -- Globals of our own: the game finds timed actions and the functions of items by name.
 local OWN_GLOBALS = { folder = "shared/EHR2/Actions/", start = "EHR2" }
 
 -- Layers that never call the game.
-local PURE = { "shared/EHR2/Core/", "shared/EHR2/Domain/" }
+local PURE = { "shared/EHR2/Core/", "shared/EHR2/Domain/", "shared/EHR2/ViewModel/" }
 
 -- The only files that may use OnTick.
 local TICK_FILES = { ["server/EHR2/Server/Main.lua"] = true, ["client/EHR2/Client/Main.lua"] = true }
@@ -40,8 +42,15 @@ end
 
 local GAME = { Events = true, ModData = true, SandboxVars = true, CharacterStat = true, BodyPartType = true,
     Capability = true, CharacterTrait = true, ItemTag = true, Perks = true, ResourceLocation = true, UIFont = true, UIManager = true,
-    IsoPlayer = true, ISBaseTimedAction = true, ISCollapsableWindow = true, ISContextMenu = true,
-    ISTimedActionQueue = true }
+    IsoPlayer = true, ItemBodyLocation = true, ProceduralDistributions = true, Color = true, PZAPI = true,
+    JoypadState = true, xpSystemText = true, IsoWorld = true }
+-- Classes and functions that the game's own Lua files make.
+for _, name in ipairs({ "ISInventoryPane", "ISBaseTimedAction", "ISCollapsableWindow", "ISContextMenu", "ISTimedActionQueue",
+    "ISPanel", "ISLayoutManager", "ISMouseDrag", "ISBodyPartPanel", "ISHealthPanel", "ISCharacterScreen",
+    "ISCharacterInfo", "ISCharacterProtection", "ISClothingInsPanel", "ISCharacterInfoWindow", "ISEquippedItem",
+    "getPlayerInfoPanel", "getPlayerScreenLeft", "getPlayerScreenTop" }) do
+    GAME[name] = true
+end
 for _, name in ipairs(host.gameFunctions()) do
     GAME[name] = true
 end

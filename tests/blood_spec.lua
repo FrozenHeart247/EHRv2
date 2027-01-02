@@ -38,27 +38,27 @@ local function near(actual, expected, tolerance, what)
     check.isTrue(math.abs(actual - expected) <= tolerance, what .. ": " .. actual .. " instead of " .. expected)
 end
 
--- By hand: ml a real minute for each point of strength, at most 7 points, multiplier 2. A game minute is 1/24 of it.
+-- By hand: ml a real minute for each point of strength, at most 7 points, multiplier 2. A game minute is 1/24 of it here.
 -- The part changes nothing: the game's strength already depends on it.
-test("each wound loses its number of ml in a game minute", function()
+test("each wound loses its number of ml in a real minute", function()
     for _, case in ipairs({
-        { "ForeArm_L", "deep", 3, 13.75 }, { "Foot_L", "deep", 0.5, 9.1667 }, { "Foot_L", "deep", 0, 0 }, { "ForeArm_L", "deep", 7, 32.0833 }, { "Neck", "deep", 30, 32.0833 },
-        { "Head", "bullet", 6, 17.5 }, { "Foot_L", "glass", 3, 5 }, { "ForeArm_L", "cut", 6, 2.5 },
-        { "Neck", "cut", 6, 2.5 }, { "Torso_Lower", "cut", 18, 2.9167 }, { "Hand_R", "other", 6, 2.5 },
-        { "Torso_Upper", "bite", 6, 2 }, { "ForeArm_L", "scratch", 6, 0.5 },
+        { "ForeArm_L", "deep", 3, 330 }, { "Foot_L", "deep", 0.5, 220 }, { "Foot_L", "deep", 0, 0 }, { "ForeArm_L", "deep", 7, 770 }, { "Neck", "deep", 30, 770 },
+        { "Head", "bullet", 6, 420 }, { "Foot_L", "glass", 3, 120 }, { "ForeArm_L", "cut", 6, 60 },
+        { "Neck", "cut", 6, 60 }, { "Torso_Lower", "cut", 18, 70 }, { "Hand_R", "other", 6, 60 },
+        { "Torso_Upper", "bite", 6, 48 }, { "ForeArm_L", "scratch", 6, 12 },
     }) do
         local part, kind, strength, loss = unpack(case)
         local p = newPatient({ bleeding = { { part = part, kind = kind, strength = strength } } })
         Blood.step(p, 1)
         near(p.state.blood.loss, loss, 0.001, part .. ", " .. kind)
-        near(p.state.blood.ml, Blood.FULL - loss, 0.001, "blood after " .. part .. ", " .. kind)
+        near(p.state.blood.ml, Blood.FULL - loss / 24, 0.001, "blood after " .. part .. ", " .. kind)
     end
 end)
 
 test("wounds add up", function()
     local p = newPatient({ bleeding = { FOREARM, { part = "Hand_R", kind = "cut", strength = 3 } } })
     Blood.step(p, 1)
-    near(p.state.blood.loss, 28.75, 0.001, "loss")
+    near(p.state.blood.loss, 690, 0.001, "loss")
 end)
 
 test("every part and every kind of wound has a number", function()
@@ -176,9 +176,12 @@ end)
 test("the player's side hears rounded numbers", function()
     local schema = Schema.new(1)
     Blood.declare(schema)
-    local shown = schema.sections.blood.view({ ml = 4322.7, loss = 7.6, regenDelay = 50, stage = "healthy" })
+    local view = schema.sections.blood.view
+    local shown = view({ ml = 4322.7, loss = 321.2, regenDelay = 50, stage = "healthy" })
     check.equal(shown.ml, 4320, "blood")
-    check.equal(shown.loss, 8, "loss")
+    check.equal(shown.loss, 325, "loss")
+    check.equal(view({ ml = 4000, loss = 0.3, stage = "healthy" }).loss, 5, "a small loss is not none")
+    check.equal(view({ ml = 4000, loss = 0, stage = "healthy" }).loss, 0, "none")
     check.equal(shown.stage, "healthy", "stage")
 end)
 
@@ -257,18 +260,18 @@ end)
 test("the game's own strength of the bleeding decides", function()
     local facts = { parts = { ForeArm_L = { bleeding = 3, wound = "deep" } } }
     local world = bleed("server", 20, 10, facts)
-    near(facts.modData.EHR2.blood.loss, 20.625, 0.001, "loss at a strength of 3")
+    near(facts.modData.EHR2.blood.loss, 330, 0.001, "loss at a strength of 3")
     facts.parts.ForeArm_L.bleeding = 1
     world.game:play(world, 10)
-    near(facts.modData.EHR2.blood.loss, 13.75, 0.001, "loss at a strength of 1, a deep wound counts as 2")
+    near(facts.modData.EHR2.blood.loss, 220, 0.001, "loss at a strength of 1, a deep wound counts as 2")
     facts.parts.ForeArm_L.wound = "bite"
     world.game:play(world, 10)
-    near(facts.modData.EHR2.blood.loss, 0.5, 0.001, "loss of a bite")
+    near(facts.modData.EHR2.blood.loss, 8, 0.001, "loss of a bite")
     -- A bandage: the wound stays, the bleeding stops. Another part bleeds on.
     facts.parts.ForeArm_L.bandaged = true
     facts.parts.Hand_L.bleeding, facts.parts.Hand_L.wound = 4, "cut"
     world.game:play(world, 10)
-    near(facts.modData.EHR2.blood.loss, 2.5, 0.001, "loss of the other wound")
+    near(facts.modData.EHR2.blood.loss, 40, 0.001, "loss of the other wound")
     facts.parts.Hand_L.bleeding = nil
     world.game:play(world, 10)
     check.equal(facts.modData.EHR2.blood.loss, 0, "loss without bleeding")
@@ -421,9 +424,8 @@ test("whatever a cut takes, the body can make up for", function()
 end)
 
 test("the worst feature of a wound counts", function()
-    for _, case in ipairs({ { "scratch bite cut glass bullet deep", 20.625 }, { "scratch bite cut glass bullet", 13.125 },
-        { "scratch bite cut glass", 7.5 }, { "scratch bite cut", 1.875 }, { "scratch bite", 1.5 },
-        { "scratch", 0.375 } }) do
+    for _, case in ipairs({ { "scratch bite cut glass bullet deep", 330 }, { "scratch bite cut glass bullet", 210 },
+        { "scratch bite cut glass", 120 }, { "scratch bite cut", 30 }, { "scratch bite", 24 }, { "scratch", 6 } }) do
         local facts = { parts = { Head = { bleeding = 3, wound = case[1] } } }
         bleed("server", 10, 10, facts)
         near(facts.modData.EHR2.blood.loss, case[2], 0.001, case[1])

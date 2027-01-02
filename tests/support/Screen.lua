@@ -5,6 +5,7 @@
 --   game.screen.speed       the game speed that was set
 --   game.screen.queue       timed actions that were started
 --   game.screen.windows     open windows
+--   game.screen.isClockShown            false when the mod has just hidden the game's clock
 
 local Stub = require "support/Stub"
 
@@ -76,12 +77,11 @@ function Screen.install(env, game)
     }
     env.ISCollapsableWindow = newWindow(screen)
     env.ISContextMenu = { getNew = function() return Screen.newMenu() end }
-    env.UIFont = { Small = "Small" }
-    env.getTextManager = function()
-        return Stub.new("zombie.ui.TextManager", {})
-    end
-    env.getText = function(key, name)
-        return name and key .. ":" .. name or key
+    env.getText = function(key, ...)
+        if game.ui and game.ui.isTranslated then
+            return game.ui:translate(key, ...)
+        end
+        return table.concat({ key, ... }, ":")
     end
     env.IsoPlayer = {
         allPlayersAsleep = function()
@@ -93,8 +93,14 @@ function Screen.install(env, game)
             return true
         end,
     }
+    local clock = Stub.new("zombie.ui.Clock", {
+        setVisible = function(_, value) screen.isClockShown = value end,
+        isVisible = function() return screen.isClockShown ~= false end,
+    })
     env.UIManager = {
-        setFadeBeforeUI = nothing, FadeOut = nothing,
+        setFadeBeforeUI = nothing, FadeOut = nothing, getClock = function() return clock end,
+        AddUI = function(element) game.ui:add(element) end,
+        RemoveElement = function(element) game.ui:remove(element) end,
         getSpeedControls = function()
             return { SetCurrentGameSpeed = function(_, speed) screen.speed = speed end }
         end,

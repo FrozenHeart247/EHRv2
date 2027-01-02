@@ -20,15 +20,15 @@ end
 
 -- A sneeze has two animations.
 local function animationOf(kind)
-    return kind == "cough" and "Cough" or ZombRandFloat(0, 1) < 0.5 and "Sneeze1" or "Sneeze2"
+    return kind ~= "sneeze" and "Cough" or ZombRandFloat(0, 1) < 0.5 and "Sneeze1" or "Sneeze2"
 end
 
-local function voiceOf(kind, isMuffled)
-    if kind == "cough" then
-        return isMuffled and "MuffledCough" or "Cough"
-    end
-    return isMuffled and "SneezeLight" or "SneezeHeavy"
-end
+-- Voices of the game, and one of ours, see scripts/EHR2_Sounds.txt.
+local VOICES = {
+    sneeze = { open = "SneezeHeavy", muffled = "SneezeLight" },
+    cough = { open = "Cough", muffled = "MuffledCough" },
+    severeCough = { open = "EhrSevereCough", muffled = "MuffledCough" },
+}
 
 -- As the game itself plays the sneeze of another player, see SneezeCoughPacket.
 function Signs.noise(message)
@@ -46,9 +46,11 @@ function Signs.noise(message)
         player:setVariable("Ext", animationOf(message.kind))
         player:reportEvent("EventDoExt")
     end
-    player:Say(getText("IGUI_PlayerText_" .. (message.kind == "cough" and "Cough" or "Sneeze")
+    player:Say(getText("IGUI_PlayerText_" .. (message.kind == "sneeze" and "Sneeze" or "Cough")
         .. (message.isMuffled and "Muffled" or "")))
-    player:playerVoiceSound(voiceOf(message.kind, message.isMuffled))
+    if not message.isSilent then
+        player:playerVoiceSound(VOICES[message.kind][message.isMuffled and "muffled" or "open"])
+    end
 end
 
 return Signs

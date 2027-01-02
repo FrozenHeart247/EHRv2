@@ -21,7 +21,7 @@
 --   anna.facts.additions.StandardHealthAddition             what the game adds to the health
 --   anna.facts.core, .nodes                                 body temperature, { { surface, insulation, wetness }, ... }
 --   anna.facts.said, .noises                                lines and sounds of this player
---   anna.facts.worn                                         what was put on, by full type
+--   anna.facts.worn, .items, .onWrist                       see Items.lua
 --   anna.facts.isRemote                                     a player of another computer, as a client sees them
 --   game.noises                                             sounds that zombies hear: { player, radius }
 --   game.serverOptions = "SleepAllowed SleepNeeded"          options that are on; both are off on a new server
@@ -32,6 +32,7 @@
 --   game.settings.BloodLossMultiplier                       the sandbox settings
 
 local Heat = require "support/Heat"
+local Items = require "support/Items"
 local Stub = require "support/Stub"
 local Options = require "support/Options"
 
@@ -44,6 +45,25 @@ local WOUNDS = {
     deep = "isDeepWounded", bullet = "haveBullet", glass = "haveGlass", cut = "isCut", bite = "bitten",
     scratch = "scratched",
 }
+
+-- What only the health panel reads: facts.cutTime and so on, bandageLife is 0 for a dirty bandage.
+local PART_NUMBERS = {
+    getCutTime = "cutTime", getScratchTime = "scratchTime", getBurnTime = "burn", getFractureTime = "fracture",
+    getSplintFactor = "splint", getStitchTime = "stitch", getBandageLife = "bandageLife",
+    getWoundInfectionLevel = "infection", getPlantainFactor = "plantain", getComfreyFactor = "comfrey",
+    getGarlicFactor = "garlic",
+}
+
+-- In the order of the game.
+local PARTS = { "Hand_L", "Hand_R", "ForeArm_L", "ForeArm_R", "UpperArm_L", "UpperArm_R", "Torso_Upper", "Torso_Lower",
+    "Head", "Neck", "Groin", "UpperLeg_L", "UpperLeg_R", "LowerLeg_L", "LowerLeg_R", "Foot_L", "Foot_R" }
+
+local PART_TEXTS = {}
+for i, text in ipairs({ "Left_Hand", "Right_Hand", "Left_Forearm", "Right_Forearm", "Left_Upper_Arm", "Right_Upper_Arm",
+    "Upper_Torso", "Lower_Torso", "Head", "Neck", "Groin", "Left_Thigh", "Right_Thigh", "Left_Shin", "Right_Shin",
+    "Left_Foot", "Right_Foot" }) do
+    PART_TEXTS[PARTS[i]] = "IGUI_health_" .. text
+end
 
 -- The fields of a body part are 32-bit in the game, and some have limits.
 local function field(value, max)
@@ -71,13 +91,6 @@ function Game.new()
         noises = {}, itemChanges = {},
         settings = Options.defaults(),
     }, Game)
-end
-
-local function newList(items)
-    return Stub.new("java.util.ArrayList", {
-        size = function() return #items end,
-        get = function(_, index) return items[index + 1] end,
-    })
 end
 
 -- The fields of an enum or a class with constants, as Lua sees them: CharacterStat.PAIN.
@@ -108,6 +121,13 @@ local function newPart(facts)
         setAdditionalPain = function(_, value) facts.pain = field(value) end,
         getStiffness = function() return facts.stiffness end,
         setStiffness = function(_, value) facts.stiffness = field(value, 100) end,
+        HasInjury = function()
+            return facts.wound ~= nil or (facts.burn or 0) > 0 or (facts.fracture or 0) > 0 or facts.bleeding ~= nil
+        end,
+        bandaged = function() return facts.bandaged == true end,
+        stitched = function() return facts.stitch ~= nil end,
+        isInfectedWound = function() return facts.infection ~= nil end,
+        isNeedBurnWash = function() return facts.needsWash == true end,
         -- Only the in-game probes call these.
         setBleedingTime = function(_, value) facts.bleeding = field(value) end,
         generateDeepWound = function() facts.wound, facts.bleeding = "deep", 4.6 end,
@@ -116,6 +136,9 @@ local function newPart(facts)
     }
     for wound, method in pairs(WOUNDS) do
         methods[method] = function() return string.find(facts.wound or "", wound, 1, true) ~= nil end
+    end
+    for method, name in pairs(PART_NUMBERS) do
+        methods[method] = function() return field(facts[name] or 0) end
     end
     return Stub.new(BODY .. "BodyPart", methods)
 end
@@ -255,26 +278,14 @@ local function pressKeys(facts)
 end
 
 -- The moodles of cold and heat come from Heat.lua.
-local function addClothesAndMoodles(methods, facts)
-    facts.worn = {}
+local function addMoodles(methods, facts)
     local moodles = Stub.new("zombie.characters.Moodles.Moodles", {
         getMoodleLevel = function(_, moodle)
             return moodle.name == "HYPOTHERMIA" and math.max(0, -(facts.moodle or 0))
                 or moodle.name == "HYPERTHERMIA" and math.max(0, facts.moodle or 0) or 0
         end,
     })
-    local inventory = Stub.new("zombie.inventory.ItemContainer", {
-        AddItem = function(_, name)
-            local place = Stub.new("zombie.scripting.objects.ItemBodyLocation", {})
-            return Stub.new("zombie.inventory.types.Clothing", {
-                getFullType = function() return name end,
-                getBodyLocation = function() return place end,
-            })
-        end,
-    })
     methods.getMoodles = function() return moodles end
-    methods.getInventory = function() return inventory end
-    methods.setWornItem = function(_, _, item) facts.worn[#facts.worn + 1] = item:getFullType() end
 end
 
 function Game:newPlayer(facts)
@@ -301,7 +312,8 @@ function Game:newPlayer(facts)
         isDead = function() return facts.isDead == true end,
         isGodMod = function() return facts.isGod == true end,
         isLocalPlayer = function() return not facts.isRemote end,
-        isTimedActionInstant = function() return false end,
+        isFemale = function() return facts.isFemale == true end,
+        isTimedActionInstant = function() return facts.isInstant == true end,
         getVehicle = function() return facts.vehicle end,
         getPerkLevel = function(_, perk) return perk.name == "Doctor" and facts.firstAid or 0 end,
         getPrimaryHandItem = function() return facts.inHand end,
@@ -326,7 +338,8 @@ function Game:newPlayer(facts)
         Kill = function(_, killer) facts.isDead, facts.killer = true, killer end,
     }
     addSleep(methods, facts)
-    addClothesAndMoodles(methods, facts)
+    addMoodles(methods, facts)
+    Items.addTo(methods, facts)
     local player = Stub.new("zombie.characters.IsoPlayer", methods)
     player.facts = facts
     return player
@@ -390,7 +403,7 @@ function Game:install(env)
         return from + (to - from) * value
     end)
     env.sendServerCommand, env.sendClientCommand = counted(send), counted(send)
-    env.getOnlinePlayers = counted(function() return newList(self.players) end)
+    env.getOnlinePlayers = counted(function() return Stub.newList(self.players) end)
     env.getNumActivePlayers = counted(function() return #self.players end)
     env.getSpecificPlayer = counted(function(index) return self.players[index + 1] end)
     env.getPlayerByOnlineID = counted(function(id)
@@ -404,11 +417,17 @@ function Game:install(env)
     env.SandboxVars = { ExtensiveHealthRework = self.settings }
     env.CharacterStat = newConstants("zombie.characters.CharacterStat")
     env.BodyPartType = newConstants(BODY .. "BodyPartType")
+    env.BodyPartType.ToString = function(part) return part.name end
+    env.BodyPartType.getDisplayName = function(part)
+        return env.getText(PART_TEXTS[part.name])
+    end
+    env.BodyPartType.FromIndex = function(index) return env.BodyPartType[PARTS[index + 1]] end
     env.Capability = newConstants("zombie.characters.Capability")
     env.Perks = newConstants("zombie.characters.skills.PerkFactory$Perks",
         "zombie.characters.skills.PerkFactory$Perk")
     env.CharacterTrait = newConstants("zombie.scripting.objects.CharacterTrait")
     env.ItemTag = newConstants("zombie.scripting.objects.ItemTag")
+    env.UIFont = newConstants("zombie.ui.UIFont")
     env.MoodleType = newConstants("zombie.scripting.objects.MoodleType")
     local registered = registeredTraits()
     env.CharacterTrait.get = counted(function(location)
@@ -434,15 +453,19 @@ function Game:install(env)
             end,
         })
     end)
+    Items.install(env, self, newConstants)
     env.addSound = counted(function(player, _, _, _, radius)
         self.noises[#self.noises + 1] = { player = player, radius = radius }
     end)
     env.isDebugEnabled = function() return self.isDebug == true end
     env.getScriptManager = function()
         return Stub.new("zombie.scripting.ScriptManager", { getItem = function(_, name)
-            return Stub.new("zombie.scripting.objects.Item", { DoParam = function(_, line)
-                self.itemChanges[#self.itemChanges + 1] = name .. ": " .. line
-            end })
+            return Stub.new("zombie.scripting.objects.Item", {
+                DoParam = function(_, line)
+                    self.itemChanges[#self.itemChanges + 1] = name .. ": " .. line
+                end,
+                getNormalTexture = function() return env.getTexture("media/textures/" .. name .. ".png") end,
+            })
         end })
     end
     env.ModData = {

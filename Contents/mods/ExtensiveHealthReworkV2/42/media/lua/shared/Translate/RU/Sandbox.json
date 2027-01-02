@@ -58,5 +58,9 @@
     "Sandbox_EHR_ImmunityRecoveryRate": "Иммунитет растёт",
     "Sandbox_EHR_ImmunityRecoveryRate_tooltip": "Во сколько раз быстрее восстанавливается иммунитет. При 1.0 он растёт на 1,5 из 100 за игровой час.",
     "Sandbox_EHR_ImmunityDeclineRate": "Иммунитет падает",
-    "Sandbox_EHR_ImmunityDeclineRate_tooltip": "Во сколько раз быстрее падает иммунитет. При 1.0 он теряет 3 из 100 за игровой час."
+    "Sandbox_EHR_ImmunityDeclineRate_tooltip": "Во сколько раз быстрее падает иммунитет. При 1.0 он теряет 3 из 100 за игровой час.",
+    "Sandbox_EHR_MedicalWatchRequired": "Для крови нужны медицинские часы",
+    "Sandbox_EHR_MedicalWatchRequired_tooltip": "Включено: панель здоровья показывает количество крови только тому, кто носит медицинские часы с заряженной батарейкой. Выключено: его видят все.",
+    "Sandbox_EHR_MedicalWatchLootMultiplier": "Медицинские часы в луте",
+    "Sandbox_EHR_MedicalWatchLootMultiplier_tooltip": "Они лежат там же, где красные электронные часы. При 1.0 так же часто, при 0 никогда. Меняет только места, где ещё никто не был."
 }

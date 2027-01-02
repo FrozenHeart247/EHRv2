@@ -20,10 +20,10 @@ Drugs.add({
     immunityAtMost = IMMUNITY,
 })
 
--- Homemade.
 Drugs.add({
     item = "ExtensiveHealth.PlantBasedAntibiotics",
     every = 8,
+    isHomemade = true,
     cures = { antibiotic = 0.6 },
     loads = { stomach = 1 },
     immunityAtMost = IMMUNITY,

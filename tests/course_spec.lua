@@ -347,8 +347,21 @@ test("what the card shows at the beginning, at the end and on the way back", fun
     check.equal(card.level .. #card.symptoms, "fading0", "nothing is felt any more")
     check.equal(patients.view(sick("pneumonia", 0.9)).conditions[1].level, "last", "the last stage")
     p = sick("common_cold", 0.4)
+    check.equal(patients.view(p).conditions[1].level, 1, "the first felt stage")
+end)
+
+test("the card shows how bad it is and where it goes", function()
+    for _, case in ipairs({ { "pneumonia", 0.52, 0.6 }, { "pneumonia", 0.9, 0.9 }, { "common_cold", 0.55, 0.3 } }) do
+        check.equal(patients.view(sick(case[1], case[2])).conditions[1].severity, case[3], case[1] .. " at " .. case[2])
+    end
+    local p = sick("common_cold", 0.4)
+    check.equal(patients.view(p).conditions[1].trend, "same", "before the first step")
+    patients.step(p, 1)
+    check.equal(patients.view(p).conditions[1].trend, "worse", "on the way up")
     p.state.conditions.common_cold.isTurning = true
-    card = patients.view(p).conditions[1]
-    check.equal(card.level, 1, "the first felt stage")
-    check.equal(card.isTurning, true, "turning")
+    patients.step(p, 1)
+    check.equal(patients.view(p).conditions[1].trend, "better", "on the way back")
+    p.settings.DiseaseSpeed = 0
+    patients.step(p, 1)
+    check.equal(patients.view(p).conditions[1].trend, "same", "standing")
 end)

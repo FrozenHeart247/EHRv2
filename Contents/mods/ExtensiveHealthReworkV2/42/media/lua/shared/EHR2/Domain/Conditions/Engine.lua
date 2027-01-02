@@ -18,6 +18,7 @@
 --     n           number of the case, the only thing the client gets to tell cases apart
 --     isTurning   the body is getting over it
 --     spared      a light one: how much sooner it turns, because medicine has held it back
+--     trend       how the last step moved it: "worse", "same" or "better"
 --     told        number of the stage the character spoke of last, nil when nothing was felt yet
 --     isWarned    the character has said how bad it is
 --     isOver      it is over, but the character sleeps and does not know yet
@@ -42,6 +43,12 @@ local RELIEVED = 0.1
 -- What medicine still does then.
 local SLOWED = 0.5
 local BEFORE_LINE = 0.001
+-- Smaller steps than this are none.
+local STILL = 1e-9
+
+-- How bad the end of the way feels. Every character can tell that, whatever they think it is.
+local WORST = { deadly = 1, light = 0.5 }
+local TRENDS = { worse = true, same = true, better = true }
 
 -- Where a light disease turns around: at an immunity of 35 at the end, at 70 long before.
 local TURNS = { { 35, 1 }, { 70, 0.6 }, { 100, 0.4 } }
@@ -67,7 +74,7 @@ end
 local function isCase(case)
     return type(case) == "table" and Numbers.isWithin(case.at, 0, 1) and Numbers.isWithin(case.hours, 1, math.huge)
         and Numbers.isWithin(case.n, 1, math.huge) and isNumberOrNil(case.sign) and isNumberOrNil(case.spared)
-        and isNumberOrNil(case.told) and Diagnosis.isValid(case.exam)
+        and isNumberOrNil(case.told) and (case.trend == nil or TRENDS[case.trend]) and Diagnosis.isValid(case.exam)
 end
 
 local function isValid(conditions)
@@ -111,12 +118,18 @@ local function viewOf(def, case)
     end
     return {
         n = case.n,
-        symptoms = isHidden and {} or Symptoms.names(def.stages[number]),
+        symptoms = isHidden and {} or Symptoms.names(def.stages[number], case),
         diagnosis = case.exam and case.exam.diagnosis,
         certainty = case.exam and case.exam.certainty,
         level = levelOf(def, number),
-        isTurning = case.isTurning,
+        severity = math.ceil(case.at * WORST[def.kind] * 10) / 10,
+        trend = case.trend or "same",
     }
+end
+
+-- The order of the list must not tell more than the list itself.
+local function isEarlier(a, b)
+    return a.n < b.n
 end
 
 local function view(conditions)
@@ -128,6 +141,7 @@ local function view(conditions)
             list[#list + 1] = shown
         end
     end
+    table.sort(list, isEarlier)
     return list
 end
 
@@ -206,7 +220,7 @@ local function moveDeadly(def, case, grown, treatment)
 end
 
 local function move(p, def, case, minutes)
-    local speed = p.settings.DiseaseSpeed * minutes / 60
+    local speed, before = p.settings.DiseaseSpeed * minutes / 60, case.at
     local treatment = Medication.treatment(p, def)
     treatment.back = treatment.back * speed
     if def.kind == "deadly" then
@@ -215,6 +229,7 @@ local function move(p, def, case, minutes)
         moveLight(p, def, case, speed / case.hours, treatment)
     end
     case.at = math.min(1, case.at)
+    case.trend = math.abs(case.at - before) < STILL and "same" or case.at > before and "worse" or "better"
 end
 
 -- Good news waits while another disease is felt: a cold that passes is no reason to rest when it left pneumonia behind.

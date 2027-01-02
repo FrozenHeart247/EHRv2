@@ -4,6 +4,7 @@
 local World = require "support/World"
 local Options = require "support/Options"
 local Patient = require "support/Patient"
+local Clinic = require "support/Clinic"
 
 local LUA = World.luaFolder("ExtensiveHealthReworkV2")
 
@@ -138,6 +139,23 @@ end
 
 local LOWER, HIGHER = -1, 1
 
+-- The chance of a medical watch where a red digital one has the chance 1.
+local function watchesInLoot(settings)
+    local other = World.start({ role = "server", mods = { "ExtensiveHealthReworkV2" } })
+    other.game.settings.MedicalWatchLootMultiplier = settings.MedicalWatchLootMultiplier
+    local items = { "WristWatch_Left_DigitalRed", 1 }
+    other.env.ProceduralDistributions = { list = { Shelf = { items = items } } }
+    other:fire("OnPreDistributionMerge")
+    return items[4] or 0
+end
+
+local function voicesOfCoughs(settings)
+    local other, facts, patient = Clinic.startIll("single", "pneumonia", 0.2, nil, settings)
+    patient.state.conditions.pneumonia.sign = 0
+    Clinic.play(other, 4)
+    return #facts.noises
+end
+
 local PROOFS = {
     BloodLossMultiplier = { LOWER, mlOf(5000, wound) },
     BloodThresholdHealthy = { LOWER, healthAt(4200) },
@@ -166,6 +184,9 @@ local PROOFS = {
     ImmunityEffectStrength = { LOWER, paceAt(75) },
     ImmunityRecoveryRate = { HIGHER, immunityAfterDay(nil, 50) },
     ImmunityDeclineRate = { LOWER, immunityAfterDay({ hunger = 1, thirst = 1, fatigue = 1 }, 90) },
+    MedicalWatchRequired = { HIGHER, after(1, nil, nothing, function(p) return one(patients.view(p).watch.isNeeded) end) },
+    MedicalWatchLootMultiplier = { HIGHER, watchesInLoot },
+    CoughSoundsEnabled = { HIGHER, voicesOfCoughs },
     BodyTemperatureEnabled = { HIGHER, after(1, nil, catch("pneumonia", 0.5), function(p) return p.stats.warmth or 37 end) },
 }
 
@@ -189,11 +210,9 @@ for _, option in ipairs(Options.list()) do
     end)
 
     test("setting " .. option.name .. " is described", function()
-        for _, language in ipairs({ "EN", "RU" }) do
-            local texts = host.read(LUA .. "shared/Translate/" .. language .. "/Sandbox.json")
-            for _, key in ipairs({ option.page, option.translation, option.translation .. "_tooltip" }) do
-                check.contains(texts, '"Sandbox_' .. key .. '":')
-            end
+        local texts = host.read(LUA .. "shared/Translate/EN/Sandbox.json")
+        for _, key in ipairs({ option.page, option.translation, option.translation .. "_tooltip" }) do
+            check.contains(texts, '"Sandbox_' .. key .. '":')
         end
         check.isTrue(option.default ~= nil, "a default")
     end)

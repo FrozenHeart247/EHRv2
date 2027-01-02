@@ -21,9 +21,11 @@ test("in single player a cold is seen and heard, and the zombies hear it too", f
     check.equal(world.game.noises[1].radius, 20, "the noise for the zombies")
 end)
 
-test("a cold never coughs, pneumonia never sneezes", function()
-    for id, voice in pairs({ common_cold = "SneezeHeavy", pneumonia = "Cough" }) do
-        local world, facts, patient = startIll("single", id, 0.49)
+test("a cold never coughs, pneumonia never sneezes and coughs worse from its second stage on", function()
+    for _, case in ipairs({ { "common_cold", 0.49, "SneezeHeavy" }, { "pneumonia", 0.15, "Cough" },
+        { "pneumonia", 0.49, "EhrSevereCough" }, { "pneumonia", 0.85, "EhrSevereCough" } }) do
+        local id, voice = case[1], case[3]
+        local world, facts, patient = startIll("single", id, case[2])
         for i = 1, 20 do
             world.game.random = (i * 37 % 101) / 101
             patient.state.conditions[id].sign = 0
@@ -31,8 +33,38 @@ test("a cold never coughs, pneumonia never sneezes", function()
         end
         check.isTrue(#facts.noises >= 15, id .. ": noises " .. #facts.noises)
         for _, noise in ipairs(facts.noises) do
-            check.equal(noise, voice, id)
+            check.equal(noise, voice, id .. " at " .. case[2])
         end
+        check.contains(facts.Ext, id == "pneumonia" and "Cough" or "Sneeze")
+    end
+end)
+
+test("the game or the mod has every voice, for both sexes", function()
+    local media = World.luaFolder("ExtensiveHealthReworkV2"):gsub("lua/$", "")
+    local own = host.read(media .. "scripts/EHR2_Sounds.txt")
+    local code, count = host.read(media .. "lua/client/EHR2/Client/Signs.lua"), 0
+    for voice in code:gmatch('[%w]+ = "(%u%w+)"') do
+        count = count + 1
+        for _, sex in ipairs({ "Male", "Female" }) do
+            local game = host.readGameFile("media/scripts/generated/sounds/player/sounds_player_voice_" .. sex:lower()
+                .. ".txt")
+            check.isTrue((game .. own):find("sound Voice" .. sex .. voice .. "%s") ~= nil, sex .. " " .. voice)
+        end
+    end
+    check.equal(count, 6, "voices in the code")
+    for file in own:gmatch("file = media/([%w_/%.]+),") do
+        check.isTrue(host.exists(media .. file), file)
+    end
+end)
+
+test("without the sounds of coughs the words and the noise for zombies stay, and sneezes are heard", function()
+    for id, voices in pairs({ common_cold = 1, pneumonia = 0 }) do
+        local world, facts, patient = startIll("single", id, 0.49, nil, { CoughSoundsEnabled = false })
+        patient.state.conditions[id].sign = 0
+        play(world, 4)
+        check.equal(#facts.noises, voices, "voices, " .. id)
+        check.equal(#world.game.noises, 1, "what zombies heard, " .. id)
+        check.contains(facts.said[#facts.said], "IGUI_PlayerText_")
     end
 end)
 
@@ -70,7 +102,7 @@ test("only players who are near hear it", function()
         heard[#heard + 1] = message.player.facts.username .. message.args.id .. message.args.kind
     end
     table.sort(heard)
-    check.equal(table.concat(heard, " "), "anna7cough ben7cough", "who hears it")
+    check.equal(table.concat(heard, " "), "anna7severeCough ben7severeCough", "who hears it")
 end)
 
 test("a player whom this client does not see does not make the own one cough", function()

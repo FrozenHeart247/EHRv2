@@ -6,5 +6,7 @@
     "ExtensiveHealth.PrescriptionAntibiotics": "Prescription Antibiotics",
     "ExtensiveHealth.BroadSpectrumAntibiotics": "Broad Spectrum Antibiotics",
     "ExtensiveHealth.PlantBasedAntibiotics": "Plant-Based Antibiotics",
-    "ExtensiveHealth.CommonColdTea": "Herbal Tea"
+    "ExtensiveHealth.CommonColdTea": "Herbal Tea",
+    "ExtensiveHealth.EHRMedicalWatch_Left": "Medical Monitor Watch",
+    "ExtensiveHealth.EHRMedicalWatch_Right": "Medical Monitor Watch"
 }

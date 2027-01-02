@@ -76,6 +76,17 @@ local function checked(className, method, body)
     end
 end
 
+function Stub.classOf(object)
+    return classOf[object]
+end
+
+function Stub.newList(items)
+    return Stub.new("java.util.ArrayList", {
+        size = function() return #items end,
+        get = function(_, index) return items[index + 1] end,
+    })
+end
+
 function Stub.new(className, methods)
     local object = {}
     for name, body in pairs(methods or {}) do

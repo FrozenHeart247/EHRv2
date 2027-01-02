@@ -47,6 +47,8 @@
     "Sandbox_EHR_CommonColdChanceMultiplier_tooltip": "Multiplies the chance at every try, once a game hour: from 10%% after two hours of chill to 35%% after eight. Immunity and traits change it too.",
     "Sandbox_EHR_PneumoniaEnabled": "Pneumonia",
     "Sandbox_EHR_PneumoniaEnabled_tooltip": "An untreated cold can turn into pneumonia when the immunity is below 70 of 100, the lower the likelier. It comes only from the cold of the mod, so it needs that option. Untreated it kills in five to nine game days, sooner with a weak immunity. Only antibiotics help.",
+    "Sandbox_EHR_CoughSoundsEnabled": "Cough sounds",
+    "Sandbox_EHR_CoughSoundsEnabled_tooltip": "When off, coughs cannot be heard. The character still says the words, and zombies still hear the cough.",
     "Sandbox_EHR_BodyTemperatureEnabled": "Fever and cold rooms",
     "Sandbox_EHR_BodyTemperatureEnabled_tooltip": "Diseases raise the body temperature, and a room that is colder than the game believes cools the character (needs Indoor Climate). When off, the mod does not change the body temperature itself, but the game still warms a sick character, by up to 1.6 degrees.",
     "Sandbox_EHR_ImmunitySystemEnabled": "Immunity",
@@ -58,5 +60,9 @@
     "Sandbox_EHR_ImmunityRecoveryRate": "Immunity recovers",
     "Sandbox_EHR_ImmunityRecoveryRate_tooltip": "How many times faster the immunity recovers. At 1.0 it gains 1.5 points of 100 in a game hour.",
     "Sandbox_EHR_ImmunityDeclineRate": "Immunity falls",
-    "Sandbox_EHR_ImmunityDeclineRate_tooltip": "How many times faster the immunity falls. At 1.0 it loses 3 points of 100 in a game hour."
+    "Sandbox_EHR_ImmunityDeclineRate_tooltip": "How many times faster the immunity falls. At 1.0 it loses 3 points of 100 in a game hour.",
+    "Sandbox_EHR_MedicalWatchRequired": "Blood needs a medical watch",
+    "Sandbox_EHR_MedicalWatchRequired_tooltip": "On: the health panel shows the amount of blood only to a character who wears a medical watch with a charged battery. Off: everybody sees it.",
+    "Sandbox_EHR_MedicalWatchLootMultiplier": "Medical watches in the loot",
+    "Sandbox_EHR_MedicalWatchLootMultiplier_tooltip": "They lie where red digital watches do. At 1.0 as often as those, at 0 never. Changes only places that nobody has visited yet."
 }

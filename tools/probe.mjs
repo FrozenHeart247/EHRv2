@@ -4,8 +4,10 @@
 //   node tools/probe.mjs server        a dedicated server with one client: probes, rejoin, restart, crash, new character
 //   node tools/probe.mjs lifestyle     the state probe on a server against the real server code of Lifestyle: Hobbies
 //   node tools/probe.mjs single core   only what the mod itself does: blood, pain, state; "server core" as well
-//   node tools/probe.mjs single p3     only these probes (p1 p5 cold p3 p4 blood health room p2); p3,p4 for several
+//   node tools/probe.mjs single p3     only these probes (p1 p5 cold p3 p4 blood health room panel loot p2 sounds); p3,p4
+//                                      for several; loot loads the world once more; sounds run only when asked for
 //   node tools/probe.mjs single p3 27  with this DayLength of the sandbox settings (4 is the usual 90 minutes)
+//   node tools/probe.mjs single panel 4 RU   in this language of the game
 //
 // Needs Node 22.5+ and the installed game. Everything the game writes goes to .build/probe, the server listens on
 // 127.0.0.1 only. Your own saves, mods and settings are not touched. A small game window appears and closes by itself.
@@ -18,12 +20,20 @@ import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
-const [mode = 'single', only = '', dayLength = '4'] = process.argv.slice(2);
+const [mode, only = '', dayLength = '4', language = 'EN'] = process.argv.slice(2);
+if (!['single', 'server', 'lifestyle'].includes(mode)) {
+  console.log('Opens game windows. Say which run: node tools/probe.mjs single|server|lifestyle [core|probes] [DayLength] [EN|RU]');
+  process.exit(1);
+}
 const PORT = 27401;
+// Medical watches are that many times as frequent as usual, for the probe of the loot. The setting goes from 0 to 1.
+const WATCHES = 0.25;
 const USER = 'probe';
 const PASSWORD = randomUUID();
 const MODS = ['ExtensiveHealthReworkV2', 'IndoorClimateV2', 'EhrProbe'];
 if (mode === 'lifestyle') MODS.push('LifestyleHobbies');
+// Only for the probe that listens. The volume is zero then as well, see prepareClient.
+const hasSound = only.split(',').includes('sounds');
 const game = gameFolder();
 const results = [];
 const children = new Set();
@@ -81,7 +91,7 @@ function prepareClient(data) {
   if (!terms) throw new Error('Start the game once and accept its terms of service first');
   const options = { version: 8, width: 1024, height: 768, fullScreen: false, borderless: false, vsync: false,
     frameRate: 60, uncappedFPS: false, focusloss: false, soundVolume: 0, musicVolume: 0, ambientVolume: 0,
-    jumpScareVolume: 0, vehicleEngineVolume: 0, voiceEnable: false, language: 'EN', tutorialDone: true,
+    jumpScareVolume: 0, vehicleEngineVolume: 0, voiceEnable: false, language, tutorialDone: true,
     showWelcomeMessage2: false, showSurvivalGuide: false, showFirstTimeSneakTutorial: false,
     showFirstTimeSearchTutorial: false, showFirstAnimalZoneInfo: false, timedActionGameSpeedReset: false };
   write(path.join(data, 'options.ini'),
@@ -101,7 +111,8 @@ function prepareServer(data) {
   write(path.join(data, 'Server/ehrprobe.ini'),
     Object.entries(ini).map(([key, value]) => `${key}=${value}\n`).join(''));
   write(path.join(data, 'Server/ehrprobe_SandboxVars.lua'),
-    'SandboxVars = {\n    VERSION = 6,\n    Zombies = 6,\n    DayLength = ' + dayLength + ',\n    StartTime = 2,\n}\n');
+    `SandboxVars = {\n    VERSION = 6,\n    Zombies = 6,\n    DayLength = ${dayLength},\n    StartTime = 2,\n`
+      + `    ExtensiveHealthRework = { MedicalWatchLootMultiplier = ${WATCHES} },\n}\n`);
 }
 
 // Starts the game's own Java. onText gets what the probes report besides results. The game's own text goes to output.txt.
@@ -138,11 +149,12 @@ function java(name, data, memory, mainAndArguments, properties, onText) {
 // The mod warns when it has to take an older copy of the state. One probe spoils the newer one on purpose.
 const isOldCopy = (line) => /WARNING: .*using the second copy of/.test(line);
 const isOurError = (line) => !isOldCopy(line) && /\b(ERROR|WARN)|Exception/.test(line)
-  && /EHR2|ExtensiveHealth\.|EhrProbe|IndoorClimate2|ExtensiveHealthReworkV2|IndoorClimateV2|EHR V2|Evolved V2|Indoor Climate V2/.test(line)
+  && /EHR2|ExtensiveHealth\.|ExtensiveHealthRework\.|EhrProbe|IndoorClimate2|ExtensiveHealthReworkV2|IndoorClimateV2|EHR V2|Evolved V2|Indoor Climate V2/.test(line)
   && !/NoSuchFileException.*(AnimSets|actiongroups)/.test(line);
 
 const startClient = (data, onLine) => java('client', data, 3072,
-  ['zombie.gameStates.MainScreenState', '-nosound', '-novoip', '-console_dot_txt_size_kb=102400'],
+  ['zombie.gameStates.MainScreenState', ...(hasSound ? [] : ['-nosound']), '-novoip',
+    '-console_dot_txt_size_kb=102400'],
   ['-Djava.awt.headless=true', '-Dzomboid.steam=0', '-Dzomboid.znetlog=1',
     '-Dorg.lwjgl.opengl.libname=C:/Windows/System32/opengl32.dll', '-Djava.library.path=win64/;.'], onLine);
 
@@ -200,24 +212,32 @@ function savedState(data, table, tag) {
 
 // The probes about the game itself need not run again with every change of the mod.
 const isWhole = !only || only === 'core';
-const bodyProbes = only === 'core' ? 'blood p4 health room' : 'p1 p5 cold p3 p4 blood health room';
+const bodyProbes = only === 'core' ? 'blood p4 health room panel loot'
+  : 'p1 p5 cold p3 p4 blood health room panel loot';
 const probesOr = (all) => (isWhole ? all : only.replaceAll(',', ' '));
 const isOurs = (saved, nonce) => saved?.state?.nonce === nonce;
 
 async function single() {
   const data = path.join(ROOT, '.build/probe/single');
   prepareClient(data);
-  configure(data, { mode: 'single', probes: probesOr(`${bodyProbes} p2`), daylength: dayLength, x: 11699, y: 6901 });
+  configure(data, { mode: 'single', probes: probesOr(`${bodyProbes} p2`), daylength: dayLength, watches: WATCHES,
+    x: 11699, y: 6901 });
   const seen = { text: '' };
   const client = startClient(data, (text) => {
     seen.text += `${text}\n`;
     const copy = text.match(/^HOST read (.*)/);
     if (copy) seen[copy[1]] = savedState(data, 'localPlayers', copy[1]);
   });
-  await finished(client, 900, 'single run');
+  await finished(client, 2400, 'single run');
   if (!/^FINISHED$/m.test(seen.text)) report('FAIL', 'single run', 'ended before the last probe was done');
   const nonce = seen.text.match(/^NONCE (.*)/m)?.[1];
-  if (!nonce) return;
+  // Every load writes the save again, so its files are looked at first.
+  if (nonce) checkDisk(data, seen, nonce);
+  if (isWhole && nonce) await loadAgain(data, nonce);
+  if (!isWhole && probesOr().split(' ').includes('loot')) await load(data, 'loot');
+}
+
+function checkDisk(data, seen, nonce) {
   // The last one: the game also saves when a sleeper wakes up.
   const hours = Number([...seen.text.matchAll(/^SAVING ([\d.]+) h/gm)].at(-1)?.[1]);
   const exit = savedState(data, 'localPlayers', 'exit');
@@ -226,23 +246,23 @@ async function single() {
   }
   report(isOurs(exit, nonce) && Math.abs(exit.state.hours - hours) < 0.001 ? 'PASS' : 'FAIL', 'disk exit',
     `attacked every 30 ms, living state ${hours} h, on disk: ${exit.text}`);
-  if (isWhole) await loadAgain(data, nonce);
 }
 
-// The same world twice more, from the menu.
+// The same world once more, from the menu.
+async function load(data, probes) {
+  configure(data, { mode: 'load', probes });
+  let seen = '';
+  const client = startClient(data, (text) => { seen += `${text}\n`; });
+  await finished(client, 300, `${probes} run`);
+  if (!/^FINISHED$/m.test(seen)) report('FAIL', `${probes} run`, 'ended before the last probe was done');
+  return seen;
+}
+
 async function loadAgain(data, nonce) {
-  const load = async (probes) => {
-    configure(data, { mode: 'load', probes });
-    let seen = '';
-    const client = startClient(data, (text) => { seen += `${text}\n`; });
-    await finished(client, 300, `${probes} run`);
-    if (!/^FINISHED$/m.test(seen)) report('FAIL', `${probes} run`, 'ended before the last probe was done');
-    return seen;
-  };
   // There the character dies, and the next load needs a new one.
-  const restored = (await load('loaded death')).match(/^RESTORED (.*)/m)?.[1];
+  const restored = (await load(data, 'loaded loot death')).match(/^RESTORED (.*)/m)?.[1];
   report(restored === nonce ? 'PASS' : 'FAIL', 'state after loading the save', `${restored}; wanted ${nonce}`);
-  await load('reborn');
+  await load(data, 'reborn');
 }
 
 async function server() {
@@ -283,7 +303,7 @@ async function server() {
     });
     host.ended.then(() => up(false));
     if (!await isUp) return report('FAIL', 'server start', 'see .build/probe/server/output.txt');
-    const hostEnd = finished(host, 1200, 'server run');
+    const hostEnd = finished(host, 3000, 'server run');
     while (children.has(host)) {
       const client = startClient(clientData);
       await Promise.race([client.ended, hostEnd]);

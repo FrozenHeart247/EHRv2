@@ -1,6 +1,6 @@
 -- Taking drugs: courses, relief and what several doses at once do to the body.
 --
---   Medication.declare(schema)           adds the section "meds"
+--   Medication.declare(schema)           adds the section "meds" and, for the panel, "loads", see Loads.apply
 --   Medication.take(p, item, portion)    a dose, or a part of one (a sip of tea) -> true when it is a known drug
 --   Medication.step(p, minutes)          before the diseases
 --   Medication.treatment(p, def)         { hold, back }: what the best course does to this disease now
@@ -22,6 +22,7 @@
 
 local DebugActions = require "EHR2/Core/DebugActions"
 local Numbers = require "EHR2/Core/Numbers"
+local Tables = require "EHR2/Core/Tables"
 local Drugs = require "EHR2/Domain/Medication/Drugs"
 local Loads = require "EHR2/Domain/Medication/Loads"
 
@@ -34,6 +35,12 @@ local HOLD, CURE = { { 1, 0.7 }, { 2, 1 } }, { { 1, 0 }, { FULL, 1 } }
 -- Shares of the time between two doses: a dose works until LASTS, a dose before EARLY is one too many and does not
 -- count for the course, and until EARLY a dose burdens the body.
 local LASTS, EARLY = 1.5, 0.75
+
+-- The strength of a course that cannot grow any more, for the panel.
+Medication.FULL_STREAK = FULL
+
+-- The client gets times in steps of this many minutes.
+local STEP = 10
 
 -- A course is forgotten when more doses than this are missed.
 local FORGOTTEN = 3
@@ -69,25 +76,54 @@ local function isWorking(drug, course)
     return course.streak > 0 and course.age <= drug.every * 60 * LASTS
 end
 
+-- The same dose eases the symptoms and cures until the next one is due.
+local function isInTime(drug, course)
+    return course.streak > 0 and course.age <= drug.every * 60
+end
+
+local function inSteps(minutes)
+    return math.floor(minutes / STEP + 0.5) * STEP
+end
+
+-- Nobody knows how strong a homemade drug is and when the next dose is due, only when the last one was.
+local function viewOf(drug, course)
+    if drug.isHomemade then
+        return { item = drug.item, ago = inSteps(course.age) }
+    end
+    -- A late dose still holds a disease for a while, but eases nothing. nextIn is negative when the next dose is late.
+    local isActive = Tables.isEmpty(drug.cures) and isInTime or isWorking
+    return { item = drug.item, streak = math.floor(course.streak), isWorking = isActive(drug, course),
+        nextIn = inSteps(drug.every * 60 - course.age) }
+end
+
 local function view(meds)
     local list = {}
     for _, drug in ipairs(Drugs.all()) do
         local course = meds[drug.item]
-        if course then
-            list[#list + 1] = {
-                item = drug.item,
-                streak = math.floor(course.streak),
-                isWorking = isWorking(drug, course),
-                -- In steps of ten minutes, negative when the next dose is late.
-                nextIn = math.floor((drug.every * 60 - course.age) / 10 + 0.5) * 10,
-            }
+        -- A cup that was only sipped at is no dose yet.
+        if course and course.streak > 0 then
+            list[#list + 1] = viewOf(drug, course)
         end
     end
     return list
 end
 
+local function areLoads(loads)
+    for kind, level in pairs(loads) do
+        if not Loads.KINDS[kind] or not Numbers.isWithin(level, 1, #Loads.KINDS[kind]) then
+            return false
+        end
+    end
+    return true
+end
+
+local function viewLoads(loads)
+    return loads
+end
+
 function Medication.declare(schema)
     schema:section("meds", { fresh = fresh, isValid = isValid, view = view })
+    schema:section("loads", { fresh = fresh, isValid = areLoads, view = viewLoads })
 end
 
 -- Doses missed since the last one stopped working, also a part of one.
@@ -146,14 +182,7 @@ function Medication.step(p, minutes)
             end
         end
     end
-    if not p.seen.isProtected then
-        Loads.apply(p, loads, minutes)
-    end
-end
-
--- The same dose eases the symptoms and cures until the next one is due.
-local function isInTime(drug, course)
-    return course.streak > 0 and course.age <= drug.every * 60
+    p.state.loads = p.seen.isProtected and {} or Loads.apply(p, loads, minutes)
 end
 
 -- back: the share of the way a game hour of this course takes back.

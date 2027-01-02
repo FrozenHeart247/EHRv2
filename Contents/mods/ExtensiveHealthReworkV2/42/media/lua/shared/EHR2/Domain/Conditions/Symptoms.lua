@@ -2,6 +2,7 @@
 --
 --   cold = 65                 strength of the game's own cold: its moodle, and sneezes instead of coughs
 --   sneeze = 3, cough = 1     about how many game hours lie between two of them
+--   isCoughSevere = true      the cough sounds worse
 --   fever = 38.5              degrees
 --   sickness = 0.3            the game's "sick" moodle starts at 0.25, its last level at 0.9 costs health
 --   fatigue = 0.5             tiredness grows up to this
@@ -20,6 +21,9 @@ local Symptoms = {}
 Symptoms.NAMES = { "fever", "cough", "sneeze", "pain", "fatigue", "endurance", "sickness" }
 
 local FATIGUE_PER_HOUR = 0.05
+
+-- Less than this gives no moodle.
+local FELT_SICKNESS = 0.25
 
 -- A character who is getting over a disease feels it half as much.
 local RECOVERING = 0.5
@@ -45,7 +49,7 @@ end
 local function noises(p, stage, case, ease, minutes)
     local relief = 1 - Medication.relief(p, "cough")
     if stage.cough then
-        makeNoise(p, case, "cough", stage.cough, ease * relief, minutes)
+        makeNoise(p, case, stage.isCoughSevere and "severeCough" or "cough", stage.cough, ease * relief, minutes)
     elseif stage.sneeze then
         makeNoise(p, case, "sneeze", stage.sneeze, ease * relief, minutes)
     else
@@ -53,9 +57,12 @@ local function noises(p, stage, case, ease, minutes)
     end
 end
 
+local function easeOf(case)
+    return case.isTurning and RECOVERING or 1
+end
+
 function Symptoms.apply(p, def, case, stage, minutes)
-    local by = { by = def.id }
-    local ease = case.isTurning and RECOVERING or 1
+    local by, ease = { by = def.id }, easeOf(case)
     noises(p, stage, case, ease, minutes)
     if stage.cold then
         p.body:cold(stage.cold * ease)
@@ -78,10 +85,10 @@ function Symptoms.apply(p, def, case, stage, minutes)
 end
 
 -- What the character can notice in this stage.
-function Symptoms.names(stage)
+function Symptoms.names(stage, case)
     local names = {}
     for _, name in ipairs(Symptoms.NAMES) do
-        if stage[name] then
+        if stage[name] and (name ~= "sickness" or stage.sickness * easeOf(case) >= FELT_SICKNESS) then
             names[#names + 1] = name
         end
     end

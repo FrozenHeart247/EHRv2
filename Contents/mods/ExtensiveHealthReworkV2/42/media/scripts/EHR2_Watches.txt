@@ -1,0 +1,45 @@
+module ExtensiveHealth
+{
+    /* The red digital watch of the game with a sensor and a battery, see lua/shared/EHR2/Game/Watch.lua. The ids are
+       those of the old mod. */
+
+    item EHRMedicalWatch_Right
+    {
+        DisplayCategory = Accessory,
+        ItemType = base:alarmclockclothing,
+        Weight = 0.1,
+        Icon = EhrWatch,
+        Tooltip = Tooltip_EHR2_EHRMedicalWatch,
+        AlarmSound = WatchAlarmLoop,
+        BodyLocation = base:rightwrist,
+        ClothingExtraSubmenu = RightWrist,
+        ClothingItem = WristWatch_Right_DigitalRed,
+        ClothingItemExtra = ExtensiveHealth.EHRMedicalWatch_Left,
+        ClothingItemExtraOption = LeftWrist,
+        Cosmetic = true,
+        MetalValue = 3.0,
+        SoundRadius = 7,
+        WorldStaticModel = DigitalWatchRed,
+        Tags = base:digital;base:hasmetal;base:morewhennozombies,
+    }
+
+    item EHRMedicalWatch_Left
+    {
+        DisplayCategory = Accessory,
+        ItemType = base:alarmclockclothing,
+        Weight = 0.1,
+        Icon = EhrWatch,
+        Tooltip = Tooltip_EHR2_EHRMedicalWatch,
+        AlarmSound = WatchAlarmLoop,
+        BodyLocation = base:leftwrist,
+        ClothingExtraSubmenu = LeftWrist,
+        ClothingItem = WristWatch_Left_DigitalRed,
+        ClothingItemExtra = ExtensiveHealth.EHRMedicalWatch_Right,
+        ClothingItemExtraOption = RightWrist,
+        Cosmetic = true,
+        MetalValue = 3.0,
+        SoundRadius = 7,
+        WorldStaticModel = DigitalWatchRed,
+        Tags = base:digital;base:hasmetal;base:morewhennozombies,
+    }
+}

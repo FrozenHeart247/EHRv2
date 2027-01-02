@@ -8,6 +8,7 @@
 --       relief = { fever = 0.35 },                 how much of a symptom a dose takes away while it works
 --       loads = { liver = 1 },                     what it costs the body, see Medication/Loads
 --       immunityAtMost = 35,                       the immunity goes no higher while it works
+--       isHomemade = true,                         without a label: neither its tooltip nor the panel tell its numbers
 --   })
 --   Drugs.get(item)        nil for an unknown one
 --   Drugs.all()            sorted by item

@@ -1,7 +1,7 @@
 name=Extensive Health Rework Evolved V2
 id=ExtensiveHealthReworkV2
 author=Frozen_Heart
-description=Blood, wounds, diseases and medication for Build 42, rebuilt from scratch. Early development version: blood loss, fainting, the common cold, pneumonia, their medicine and the immunity work, the health panel does not exist yet.
+description=Blood, wounds, diseases and medication for Build 42, rebuilt from scratch. Early development version: blood loss, fainting, the common cold, pneumonia, their medicine, the immunity, the medical watch and the health panel work.
 modversion=0.1.0
 versionMin=42.23.0
 incompatible=\ExtensiveHealthReworkEvolved,\EHR,\ExtensiveHealthRedone

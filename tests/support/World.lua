@@ -8,6 +8,7 @@
 local Stub = require "support/Stub"
 local Game = require "support/Game"
 local Screen = require "support/Screen"
+local Ui = require "support/Ui"
 
 local World = {}
 World.__index = World
@@ -62,6 +63,9 @@ local function newGlobals(world, role)
     end
     world.game:install(env)
     Screen.install(env, world.game)
+    if role ~= "server" then
+        Ui.install(env, world.game)
+    end
     env.require = function(name)
         return world:require(name)
     end

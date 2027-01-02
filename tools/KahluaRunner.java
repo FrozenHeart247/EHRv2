@@ -104,6 +104,7 @@ public final class KahluaRunner {
             return Files.isRegularFile(file) ? Files.readString(file) : null;
         }));
         set(host, "exists", function(a -> Files.exists(root.resolve((String) a[0]))));
+        set(host, "readGameFile", function(a -> Files.readString(Path.of(System.getProperty("pz.home"), (String) a[0]))));
         set(host, "gameFileExists", function(a -> Files.exists(Path.of(System.getProperty("pz.home"), (String) a[0]))));
         set(host, "files", function(a -> list(files((String) a[0], (String) a[1]))));
         set(host, "load", function(a -> compileOrError((String) a[0], (String) a[1], a[2])));

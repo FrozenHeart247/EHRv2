@@ -7,7 +7,7 @@
 --   body:healthAtMost(60, { by = "pneumonia" })            the overall health is no higher than this
 --   body:stopHealing()                                     the game's own recovery of health pauses
 --   body:cold(65)                                          the strength of the game's own cold, 0 to 100
---   body:sign("cough")                                     once: "sneeze" or "cough"
+--   body:sign("cough")                                     once: "sneeze", "cough" or "severeCough"
 --   body:say("IGUI_EHR2_Worse")                            once: the character says a line
 --   body:wake()                                            a sleeper wakes up
 --   body:faint()                                           the character falls unconscious

@@ -8,12 +8,14 @@
 -- coughing, and in single player it shows the player nothing at all.
 
 local Players = require "EHR2/Game/Players"
+local Settings = require "EHR2/Game/Settings"
 local Transport = require "EHR2/Game/Transport"
 
 local Signs = {}
 
 -- How far zombies hear it, and how loud it is; the numbers of the game.
-local NOISES = { sneeze = { radius = 20, volume = 25 }, cough = { radius = 35, volume = 40 } }
+local COUGH = { radius = 35, volume = 40 }
+local NOISES = { sneeze = { radius = 20, volume = 25 }, cough = COUGH, severeCough = COUGH }
 -- Players further away than this see and hear nothing.
 local SEEN_FROM = 60
 
@@ -39,13 +41,14 @@ end
 local function makeNoise(player, kind)
     local x, y, z = player:getX(), player:getY(), player:getZ()
     local isMuffled = useTissue(player)
+    local isSilent = kind ~= "sneeze" and not Settings.CoughSoundsEnabled
     if not isMuffled then
         addSound(player, math.floor(x), math.floor(y), math.floor(z), NOISES[kind].radius, NOISES[kind].volume)
     end
     for _, other in ipairs(Players.list()) do
         if isNear(other, x, y) then
             Transport.toClient(other, "noise", { player = player:getPlayerNum(), id = player:getOnlineID(), kind = kind,
-                isMuffled = isMuffled })
+                isMuffled = isMuffled, isSilent = isSilent })
         end
     end
 end

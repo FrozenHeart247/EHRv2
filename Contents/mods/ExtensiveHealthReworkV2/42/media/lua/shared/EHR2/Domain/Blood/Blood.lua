@@ -5,7 +5,7 @@
 --
 -- state.blood = {
 --     ml          what is left of Blood.FULL
---     loss        ml per game minute in the last step, 0 when nothing bleeds
+--     loss        ml per real minute in the last step, as in the settings; 0 when nothing bleeds
 --     regenDelay  game minutes until the body starts to make new blood
 --     stage       see Blood.STAGES
 -- }
@@ -40,6 +40,8 @@ local WELL_BONUS = 1.5
 -- so that no stage disappears.
 local STEP = 5
 
+local MINUTES_IN_DAY = 24 * 60
+
 local function fresh()
     return { ml = Blood.FULL, loss = 0, regenDelay = 0, stage = STAGES.HEALTHY }
 end
@@ -55,7 +57,7 @@ end
 
 -- Rounded, so that slow changes do not cost a message every time.
 local function view(blood)
-    return { ml = math.floor(blood.ml / 10 + 0.5) * 10, loss = math.floor(blood.loss + 0.5), stage = blood.stage }
+    return { ml = math.floor(blood.ml / 10 + 0.5) * 10, loss = math.ceil(blood.loss / 5) * 5, stage = blood.stage }
 end
 
 function Blood.declare(schema)
@@ -95,12 +97,12 @@ local function recover(blood, p, minutes)
 end
 
 -- Shallow wounds stop at the reserve, which can happen in the middle of a step.
-local function drain(blood, serious, shallow, minutes, settings)
-    local reserve = Blood.FULL * math.max(Blood.SPARED, settings.BloodRegenMinimumPercent / 100)
+local function drain(blood, serious, shallow, minutes, p)
+    local reserve = Blood.FULL * math.max(Blood.SPARED, p.settings.BloodRegenMinimumPercent / 100)
     local spare = math.max(0, blood.ml - reserve)
     local lost = serious * minutes + shallow * math.min(minutes, spare / (serious + shallow))
     blood.ml = math.max(0, blood.ml - lost)
-    blood.loss = lost / minutes
+    blood.loss = lost / minutes * MINUTES_IN_DAY / p.seen.minutesPerDay
 end
 
 local function mayWake(before, p)
@@ -124,7 +126,7 @@ function Blood.step(p, minutes)
     local serious, shallow = Wounds.lossPerMinute(p.seen.bleeding, p.settings, p.seen.minutesPerDay)
     if serious + shallow > 0 and not p.seen.isProtected then
         local before = blood.ml
-        drain(blood, serious, shallow, minutes, p.settings)
+        drain(blood, serious, shallow, minutes, p)
         blood.regenDelay = p.settings.BloodRegenDelayHours * 60
         mayWake(before, p)
     else

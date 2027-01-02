@@ -2,7 +2,9 @@
 -- list which two drugs do not go together: two antibiotics, a dose too early or two tablets for a fever all break the
 -- same rule. One usual dose is 1 and goes unnoticed, any two drugs with the same load do not.
 --
---   Loads.apply(p, loads, minutes)       loads = { liver = 2, stomach = 1 }
+--   Loads.apply(p, loads, minutes)       loads = { liver = 2, stomach = 1 } -> what the character feels: { liver = 1 },
+--                                        the number of the row below
+--   Loads.levelOf(kind, load)            -> the row and its number, or nil
 
 local Tiredness = require "EHR2/Domain/Tiredness"
 
@@ -25,19 +27,22 @@ Loads.KINDS = {
 }
 
 function Loads.levelOf(kind, load)
-    local found = nil
-    for _, level in ipairs(Loads.KINDS[kind]) do
+    local found, number = nil, nil
+    for i, level in ipairs(Loads.KINDS[kind]) do
         if load >= level.from then
-            found = level
+            found, number = level, i
         end
     end
-    return found
+    return found, number
 end
 
 function Loads.apply(p, loads, minutes)
+    local felt = {}
     for kind, load in pairs(loads) do
-        local level, by = Loads.levelOf(kind, load), { by = kind }
+        local level, number = Loads.levelOf(kind, load)
         if level then
+            local by = { by = kind }
+            felt[kind] = number
             p.stats:share("SICKNESS", level.sickness or 0, by)
             p.body:pain("Torso_Lower", level.pain or 0, by)
             p.body:damage((level.damage or 0) * minutes / 60, by)
@@ -49,6 +54,7 @@ function Loads.apply(p, loads, minutes)
             end
         end
     end
+    return felt
 end
 
 return Loads

@@ -15,7 +15,7 @@ local Patient = {}
 
 -- tests/health_spec.lua compares this list with Server/Systems.
 Patient.ORDER = { "Blood/Blood", "Blood/Faint", "Knowledge/Knowledge", "Conditions/Weather/Exposure",
-    "Medication/Medication", "Immunity/Immunity", "Conditions/Engine", "Temperature/Temperature", "Healing" }
+    "Medication/Medication", "Immunity/Immunity", "Conditions/Engine", "Temperature/Temperature", "Healing", "MedicalWatch" }
 
 local function healthy()
     return {

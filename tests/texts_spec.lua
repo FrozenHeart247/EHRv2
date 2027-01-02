@@ -1,4 +1,6 @@
--- Every text tells the truth about the numbers in the code, in both languages.
+-- Every text tells the truth about the numbers in the code. English comes first: the game shows the English text when a
+-- language has none, so Russian may have fewer texts, but not wrong ones. If a Russian text fails here, delete it or
+-- translate it again.
 
 local World = require "support/World"
 
@@ -14,8 +16,6 @@ world:require("EHR2/Domain/Conditions/Engine")
 world:require("EHR2/Domain/Conditions/Weather/Exposure")
 world:require("EHR2/Domain/Medication/Medication")
 
-local LANGUAGES = { "EN", "RU" }
-
 local function textsOf(language, file)
     local texts = {}
     for key, text in host.read(LUA .. "shared/Translate/" .. language .. "/" .. file .. ".json")
@@ -26,13 +26,10 @@ local function textsOf(language, file)
 end
 
 local function missingIn(file, keys)
-    local missing = {}
-    for _, language in ipairs(LANGUAGES) do
-        local texts = textsOf(language, file)
-        for _, key in ipairs(keys) do
-            if not texts[key] then
-                missing[#missing + 1] = language .. " " .. key
-            end
+    local texts, missing = textsOf("EN", file), {}
+    for _, key in ipairs(keys) do
+        if not texts[key] then
+            missing[#missing + 1] = key
         end
     end
     return missing
@@ -56,14 +53,21 @@ test("every line, disease and debug action has a text", function()
     check.none(missingIn("IG_UI", keys), "missing texts")
 end)
 
-test("both languages have the same texts", function()
+-- -> the places for numbers and names in a text, as "12"
+local function placesOf(text)
+    local places = ""
+    for i = 1, 9 do
+        places = places .. (text:find("%" .. i, 1, true) and i or "")
+    end
+    return places
+end
+
+test("a Russian text belongs to an English one and has the same places for numbers", function()
     for _, file in ipairs({ "IG_UI", "ItemName", "Sandbox", "Tooltip", "UI" }) do
-        local english, russian = textsOf("EN", file), textsOf("RU", file)
-        for key in pairs(english) do
-            check.isTrue(russian[key] ~= nil, "RU " .. key)
-        end
-        for key in pairs(russian) do
+        local english = textsOf("EN", file)
+        for key, text in pairs(textsOf("RU", file)) do
             check.isTrue(english[key] ~= nil, "EN " .. key)
+            check.equal(placesOf(text), placesOf(english[key]), "places in " .. key)
         end
     end
 end)
@@ -114,15 +118,15 @@ test("the tooltips tell the numbers of the code", function()
     for _, drug in ipairs(Drugs.all()) do
         local name = drug.item:match("%.(.+)$")
         local key = "Tooltip_EHR2_" .. name
-        check.equal(linesOf(russian[key]), linesOf(english[key]), "lines of " .. name)
+        check.equal(linesOf(russian[key] or english[key]), linesOf(english[key]), "lines of " .. name)
         if not english[key]:find("Homemade", 1, true) then
             local every = tostring(drug.every):gsub("%.0$", "")
             check.contains(english[key], " " .. every .. " hours")
-            check.contains(russian[key], " " .. every:gsub("%.", ",") .. " ")
+            check.contains(russian[key] or " " .. every:gsub("%.", ",") .. " ", " " .. every:gsub("%.", ",") .. " ")
             for kind in pairs(drug.loads) do
                 check.contains(english[key], LOAD_WORDS[kind])
             end
-            for _, text in ipairs({ english[key], russian[key] }) do
+            for _, text in pairs({ english[key], russian[key] }) do
                 for _, relief in pairs(drug.relief) do
                     check.contains(text, "-" .. math.floor(relief * 100 + 0.5) .. "%%")
                 end
@@ -226,7 +230,10 @@ test("the trait is the same one everywhere, and its text tells its numbers", fun
     local p = { seen = { isSickly = true }, settings = { ImmunitySystemEnabled = false } }
     local factor = tostring(Immunity.sickliness(p))
     check.contains(textsOf("EN", "UI")[keys[2]], " " .. factor .. " times")
-    check.contains(textsOf("RU", "UI")[keys[2]], " " .. factor:gsub("%.", ",") .. " ")
     check.contains(textsOf("EN", "UI")[keys[2]], " 25 points")
-    check.contains(textsOf("RU", "UI")[keys[2]], " 25 ")
+    local russian = textsOf("RU", "UI")[keys[2]]
+    if russian then
+        check.contains(russian, " " .. factor:gsub("%.", ",") .. " ")
+        check.contains(russian, " 25 ")
+    end
 end)

@@ -106,6 +106,24 @@ option ExtensiveHealthRework.BlackoutCooldownHours
     translation = EHR_BlackoutCooldownHours,
 }
 
+option ExtensiveHealthRework.MedicalWatchRequired
+{
+    type = boolean,
+    default = true,
+    page = EHR_Blood,
+    translation = EHR_MedicalWatchRequired,
+}
+
+option ExtensiveHealthRework.MedicalWatchLootMultiplier
+{
+    type = double,
+    min = 0.0,
+    max = 1.0,
+    default = 1.0,
+    page = EHR_Blood,
+    translation = EHR_MedicalWatchLootMultiplier,
+}
+
 option ExtensiveHealthRework.HealingRequiresFed
 {
     type = boolean,
@@ -198,6 +216,14 @@ option ExtensiveHealthRework.PneumoniaEnabled
     default = true,
     page = EHR_Disease,
     translation = EHR_PneumoniaEnabled,
+}
+
+option ExtensiveHealthRework.CoughSoundsEnabled
+{
+    type = boolean,
+    default = true,
+    page = EHR_Disease,
+    translation = EHR_CoughSoundsEnabled,
 }
 
 option ExtensiveHealthRework.BodyTemperatureEnabled

@@ -1,0 +1,23 @@
+/* Voices that the game lacks. The names begin like its own ones, so that playerVoiceSound finds them. */
+module Base
+{
+    sound VoiceMaleEhrSevereCough
+    {
+        category = Player,
+        clip
+        {
+            file = media/sound/ehr_cough_severe_male.ogg,
+            distanceMax = 45,
+        }
+    }
+
+    sound VoiceFemaleEhrSevereCough
+    {
+        category = Player,
+        clip
+        {
+            file = media/sound/ehr_cough_severe_female.ogg,
+            distanceMax = 45,
+        }
+    }
+}

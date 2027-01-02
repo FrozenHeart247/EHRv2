@@ -12,12 +12,15 @@
 --   coldFactor                               what the character's traits change in catching a cold
 --   air                                      see Game/Air
 --   core                                     body temperature
+--   watch                                    the medical watch on the wrist: { charge = 0 to 1, or nil without a battery };
+--                                            nil when none is worn
 --   nodes = { { surface, insulation, wetness, draft, skin, distance, response }, ... }   the parts of the body, see
 --                                            Domain/Temperature/HeatLoss. Empty in the warmth. draft: how many degrees
 --                                            the wind takes here
 
 local Air = require "EHR2/Game/Air"
 local Env = require "EHR2/Game/Env"
+local Watch = require "EHR2/Game/Watch"
 local BodyParts = require "EHR2/Domain/BodyParts"
 
 local Sensors = {}
@@ -103,6 +106,11 @@ local function readNodes(thermoregulator, air)
     return nodes
 end
 
+local function readWatch(player)
+    local item = Watch.worn(player)
+    return item and { charge = Watch.chargeOf(item) }
+end
+
 function Sensors.read(player)
     local stats, body, air = player:getStats(), player:getBodyDamage(), Air.read(player)
     local thermoregulator = body:getThermoregulator()
@@ -127,6 +135,7 @@ function Sensors.read(player)
         coldFactor = chill > 0 and readColdFactor(player) or 1,
         air = air,
         core = thermoregulator:getCoreTemperature(),
+        watch = readWatch(player),
         nodes = readNodes(thermoregulator, air),
     }
 end

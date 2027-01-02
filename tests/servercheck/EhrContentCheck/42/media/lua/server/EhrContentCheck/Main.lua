@@ -41,12 +41,22 @@ local function checkTrait()
     expect("the cost of the trait", definition:getCost(), -6)
 end
 
+-- The last one does not exist, so that a game that knows everything is noticed.
+local function checkSounds()
+    for name, isThere in pairs({ VoiceMaleEhrSevereCough = true, VoiceFemaleEhrSevereCough = true,
+        VoiceMaleEhrNobody = false }) do
+        expect("the sound " .. name, GameSounds.isKnownSound(name), isThere)
+    end
+    print("[EHR2][Check] sounds")
+end
+
 local function check()
     expect("EHR2Items.take", type(EHR2Items.take), "function")
     for _, drug in ipairs(Drugs.all()) do
         checkItem(drug)
     end
     checkTrait()
+    checkSounds()
     for _, problem in ipairs(problems) do
         print("[EHR2][Check] ERROR: " .. problem)
     end

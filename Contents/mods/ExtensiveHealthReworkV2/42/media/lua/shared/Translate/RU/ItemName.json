@@ -6,5 +6,7 @@
     "ExtensiveHealth.PrescriptionAntibiotics": "Рецептурные антибиотики",
     "ExtensiveHealth.BroadSpectrumAntibiotics": "Антибиотики широкого спектра",
     "ExtensiveHealth.PlantBasedAntibiotics": "Травяные антибиотики",
-    "ExtensiveHealth.CommonColdTea": "Травяной чай"
+    "ExtensiveHealth.CommonColdTea": "Травяной чай",
+    "ExtensiveHealth.EHRMedicalWatch_Left": "Медицинские часы",
+    "ExtensiveHealth.EHRMedicalWatch_Right": "Медицинские часы"
 }

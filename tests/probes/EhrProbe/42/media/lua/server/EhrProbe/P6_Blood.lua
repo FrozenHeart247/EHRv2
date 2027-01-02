@@ -88,10 +88,10 @@ local function follow(player, blood, name, make, ml, lowest, highest)
     local began = part:getBleedingTime()
     nextMinute()
     local strength = part:getBleedingTime()
-    local expected = inGameMinute(ml * strength)
+    local expected = ml * strength
     Out.check("p6.follows " .. name, part:bleeding() and began >= lowest and began <= highest and strength < began
         and math.abs(blood.loss - expected) < expected * 0.02,
-        "strength %.3f, %.3f a game minute later: %.3f ml in a game minute, %.3f expected", began, strength, blood.loss,
+        "strength %.3f, %.3f a game minute later: %.1f ml in a real minute, %.1f expected", began, strength, blood.loss,
         expected)
 end
 
@@ -164,7 +164,7 @@ return function(player)
     local blood = State.living(player).blood
     measure(player, blood, "normal")
     local shown = mirror(player)
-    Out.check("p6.mirror", math.abs((shown.loss or 0) - blood.loss) < 1
+    Out.check("p6.mirror", math.abs((shown.loss or 0) - blood.loss) <= 10
         and math.abs((shown.ml or 0) - blood.ml) <= 50,
         "the player's side knows: %s ml, loss %s; the owner has %.1f ml", tostring(shown.ml), tostring(shown.loss),
         blood.ml)

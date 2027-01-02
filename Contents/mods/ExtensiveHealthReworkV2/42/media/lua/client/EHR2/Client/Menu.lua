@@ -1,15 +1,11 @@
 -- The right-click menu on the world: looking at oneself when something is wrong, and the debug menu.
 
-require "EHR2/Actions/ExamineSelf"
 local DebugActions = require "EHR2/Core/DebugActions"
 local Access = require "EHR2/Game/Access"
 local Transport = require "EHR2/Game/Transport"
 local DebugWindow = require "EHR2/Client/DebugWindow"
 local Mirror = require "EHR2/Client/Mirror"
-
-local function examine(player)
-    ISTimedActionQueue.add(EHR2ExamineSelf:new(player))
-end
+local SelfExam = require "EHR2/Client/SelfExam"
 
 local function run(player, action, value)
     Transport.toServer(player, "debug.run", { id = action.id, value = value })
@@ -34,8 +30,8 @@ local function fill(playerNum, context, _, isTest)
     if isTest or not player or player:isDead() or not known then
         return
     end
-    if #known.conditions > 0 and not player:getVehicle() then
-        context:addOption(getText("IGUI_EHR2_ExamineSelf"), player, examine)
+    if SelfExam.isPossible(player, known) then
+        context:addOption(getText("IGUI_EHR2_ExamineSelf"), player, SelfExam.start)
     end
     if Access.mayDebug(player) then
         addDebug(player, context)
