@@ -77,3 +77,179 @@ option ExtensiveHealthRework.BloodRegenMinimumPercent
     page = EHR_Blood,
     translation = EHR_BloodRegenMinimumPercent,
 }
+
+option ExtensiveHealthRework.BlackoutEnabled
+{
+    type = boolean,
+    default = true,
+    page = EHR_Blood,
+    translation = EHR_BlackoutEnabled,
+}
+
+option ExtensiveHealthRework.BlackoutChance
+{
+    type = integer,
+    min = 10,
+    max = 200,
+    default = 50,
+    page = EHR_Blood,
+    translation = EHR_BlackoutChance,
+}
+
+option ExtensiveHealthRework.BlackoutCooldownHours
+{
+    type = double,
+    min = 0.5,
+    max = 24.0,
+    default = 1.0,
+    page = EHR_Blood,
+    translation = EHR_BlackoutCooldownHours,
+}
+
+option ExtensiveHealthRework.HealingRequiresFed
+{
+    type = boolean,
+    default = true,
+    page = EHR_Healing,
+    translation = EHR_HealingRequiresFed,
+}
+
+option ExtensiveHealthRework.HealingRequiresHydrated
+{
+    type = boolean,
+    default = true,
+    page = EHR_Healing,
+    translation = EHR_HealingRequiresHydrated,
+}
+
+option ExtensiveHealthRework.HealingRequiresRested
+{
+    type = boolean,
+    default = true,
+    page = EHR_Healing,
+    translation = EHR_HealingRequiresRested,
+}
+
+option ExtensiveHealthRework.HealingRequiresCalm
+{
+    type = boolean,
+    default = true,
+    page = EHR_Healing,
+    translation = EHR_HealingRequiresCalm,
+}
+
+option ExtensiveHealthRework.HealingRequiresNoPain
+{
+    type = boolean,
+    default = false,
+    page = EHR_Healing,
+    translation = EHR_HealingRequiresNoPain,
+}
+
+option ExtensiveHealthRework.DiseaseEnabled
+{
+    type = boolean,
+    default = true,
+    page = EHR_Disease,
+    translation = EHR_DiseaseEnabled,
+}
+
+option ExtensiveHealthRework.DiseaseSpeed
+{
+    type = double,
+    min = 0.1,
+    max = 10.0,
+    default = 1.0,
+    page = EHR_Disease,
+    translation = EHR_DiseaseSpeed,
+}
+
+option ExtensiveHealthRework.CommonColdEnabled
+{
+    type = boolean,
+    default = true,
+    page = EHR_Disease,
+    translation = EHR_CommonColdEnabled,
+}
+
+option ExtensiveHealthRework.CommonColdExposureMultiplier
+{
+    type = double,
+    min = 0.0,
+    max = 5.0,
+    default = 1.0,
+    page = EHR_Disease,
+    translation = EHR_CommonColdExposureMultiplier,
+}
+
+option ExtensiveHealthRework.CommonColdChanceMultiplier
+{
+    type = double,
+    min = 0.0,
+    max = 5.0,
+    default = 1.0,
+    page = EHR_Disease,
+    translation = EHR_CommonColdChanceMultiplier,
+}
+
+option ExtensiveHealthRework.PneumoniaEnabled
+{
+    type = boolean,
+    default = true,
+    page = EHR_Disease,
+    translation = EHR_PneumoniaEnabled,
+}
+
+option ExtensiveHealthRework.BodyTemperatureEnabled
+{
+    type = boolean,
+    default = true,
+    page = EHR_Disease,
+    translation = EHR_BodyTemperatureEnabled,
+}
+
+option ExtensiveHealthRework.ImmunitySystemEnabled
+{
+    type = boolean,
+    default = true,
+    page = EHR_Immunity,
+    translation = EHR_ImmunitySystemEnabled,
+}
+
+option ExtensiveHealthRework.ImmunityGameplayEffects
+{
+    type = boolean,
+    default = true,
+    page = EHR_Immunity,
+    translation = EHR_ImmunityGameplayEffects,
+}
+
+option ExtensiveHealthRework.ImmunityEffectStrength
+{
+    type = double,
+    min = 0.0,
+    max = 2.0,
+    default = 1.0,
+    page = EHR_Immunity,
+    translation = EHR_ImmunityEffectStrength,
+}
+
+option ExtensiveHealthRework.ImmunityRecoveryRate
+{
+    type = double,
+    min = 0.25,
+    max = 3.0,
+    default = 1.0,
+    page = EHR_Immunity,
+    translation = EHR_ImmunityRecoveryRate,
+}
+
+option ExtensiveHealthRework.ImmunityDeclineRate
+{
+    type = double,
+    min = 0.25,
+    max = 3.0,
+    default = 1.0,
+    page = EHR_Immunity,
+    translation = EHR_ImmunityDeclineRate,
+}

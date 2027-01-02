@@ -1,0 +1,5 @@
+name=EHR V2 content check
+id=EhrContentCheck
+description=Lets the real server look at the items and traits of Extensive Health Rework Evolved V2, see tools/server-check.cmd. Not for playing.
+versionMin=42.23.0
+require=\ExtensiveHealthReworkV2

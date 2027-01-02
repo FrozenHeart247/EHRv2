@@ -1,0 +1,13 @@
+module ExtensiveHealth
+{
+    /* A negative cost gives points. What the trait does: lua/shared/EHR2/Domain/Immunity/Immunity.lua */
+    character_trait_definition ExtensiveHealth:sickly
+    {
+        IsProfessionTrait = false,
+        DisabledInMultiplayer = false,
+        CharacterTrait = ExtensiveHealth:sickly,
+        Cost = -6,
+        UIName = UI_trait_EHR2_Sickly,
+        UIDescription = UI_trait_EHR2_SicklyDesc,
+    }
+}

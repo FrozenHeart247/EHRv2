@@ -1,0 +1,142 @@
+module ExtensiveHealth
+{
+    /* The ids are those of the old mod. Tags = base:consumable puts "take pills" into the menu of the game, and OnEat
+       tells the mod that a dose was taken, see lua/shared/EHR2/Actions/Items.lua. One use is one dose. */
+
+    item ColdFluTablets
+    {
+        DisplayCategory = FirstAid,
+        ItemType = base:drainable,
+        Weight = 0.1,
+        Icon = ColdFluTablets,
+        Medical = true,
+        Tooltip = Tooltip_EHR2_ColdFluTablets,
+        UseDelta = 0.0833,
+        UseWhileEquipped = false,
+        StaticModel = PillBottle,
+        WorldStaticModel = PillBottleGround,
+        Tags = base:consumable,
+        OnEat = EHR2Items.take,
+    }
+
+    item CoughSyrup
+    {
+        DisplayCategory = FirstAid,
+        ItemType = base:drainable,
+        Weight = 0.3,
+        Icon = CoughSyrup,
+        Medical = true,
+        Tooltip = Tooltip_EHR2_CoughSyrup,
+        UseDelta = 0.1666,
+        UseWhileEquipped = false,
+        CustomContextMenu = Drink,
+        Tags = base:consumable,
+        OnEat = EHR2Items.take,
+    }
+
+    item HomemadeCoughSyrup
+    {
+        DisplayCategory = FirstAid,
+        ItemType = base:drainable,
+        Weight = 0.3,
+        Icon = HomemadeCoughSyrup,
+        Medical = true,
+        Tooltip = Tooltip_EHR2_HomemadeCoughSyrup,
+        UseDelta = 0.1666,
+        UseWhileEquipped = false,
+        CustomContextMenu = Drink,
+        Tags = base:consumable,
+        OnEat = EHR2Items.take,
+    }
+
+    item CoughSuppressant
+    {
+        DisplayCategory = FirstAid,
+        ItemType = base:drainable,
+        Weight = 0.1,
+        Icon = CoughSuppressant,
+        Medical = true,
+        Tooltip = Tooltip_EHR2_CoughSuppressant,
+        UseDelta = 0.0833,
+        UseWhileEquipped = false,
+        StaticModel = PillBottle,
+        WorldStaticModel = PillBottleGround,
+        Tags = base:consumable,
+        OnEat = EHR2Items.take,
+    }
+
+    item PrescriptionAntibiotics
+    {
+        DisplayCategory = FirstAid,
+        ItemType = base:drainable,
+        Weight = 0.1,
+        Icon = PrescriptionAntibiotics,
+        Medical = true,
+        Tooltip = Tooltip_EHR2_PrescriptionAntibiotics,
+        UseDelta = 0.1,
+        UseWhileEquipped = false,
+        StaticModel = PillBottle,
+        WorldStaticModel = PillBottleGround,
+        Tags = base:consumable,
+        OnEat = EHR2Items.take,
+    }
+
+    item BroadSpectrumAntibiotics
+    {
+        DisplayCategory = FirstAid,
+        ItemType = base:drainable,
+        Weight = 0.1,
+        Icon = BroadSpectrumAntibiotics,
+        Medical = true,
+        Tooltip = Tooltip_EHR2_BroadSpectrumAntibiotics,
+        UseDelta = 0.1666,
+        UseWhileEquipped = false,
+        StaticModel = PillBottle,
+        WorldStaticModel = PillBottleGround,
+        Tags = base:consumable,
+        OnEat = EHR2Items.take,
+    }
+
+    item PlantBasedAntibiotics
+    {
+        DisplayCategory = FirstAid,
+        ItemType = base:drainable,
+        Weight = 0.1,
+        Icon = PlantBasedAntibiotics,
+        Medical = true,
+        Tooltip = Tooltip_EHR2_PlantBasedAntibiotics,
+        UseDelta = 0.1666,
+        UseWhileEquipped = false,
+        StaticModel = PillBottle,
+        WorldStaticModel = PillBottleGround,
+        Tags = base:consumable,
+        OnEat = EHR2Items.take,
+    }
+
+    item CommonColdTea
+    {
+        DisplayCategory = FirstAid,
+        ItemType = base:food,
+        Weight = 0.5,
+        Icon = CommonColdTea,
+        Medical = true,
+        Tooltip = Tooltip_EHR2_CommonColdTea,
+        EatType = Popcan,
+        PourType = Mug,
+        GoodHot = true,
+        IsCookable = true,
+        ReplaceOnUse = Base.MugWhite,
+        MinutesToCook = 10,
+        MinutesToBurn = 50,
+        ThirstChange = -10.0,
+        UnhappyChange = -5,
+        CustomContextMenu = Drink,
+        CustomEatSound = DrinkingFromMug,
+        StaticModel = MugWhite,
+        WorldStaticModel = MugWhite,
+        Tags = base:herbaltea,
+        CookingSound = BoilingFood,
+        Eattime = 160,
+        OnEat = EHR2Items.take,
+    }
+}

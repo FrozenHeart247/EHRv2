@@ -66,7 +66,10 @@ function Schema:load(state)
     local repaired = {}
     for _, name in ipairs(self.names) do
         local spec = self.sections[name]
-        if type(state[name]) ~= "table" or not spec.isValid(state[name]) then
+        if state[name] == nil then
+            -- A module that did not exist when this was saved.
+            state[name] = spec.fresh()
+        elseif type(state[name]) ~= "table" or not spec.isValid(state[name]) then
             state[name] = spec.fresh()
             repaired[#repaired + 1] = name
         end

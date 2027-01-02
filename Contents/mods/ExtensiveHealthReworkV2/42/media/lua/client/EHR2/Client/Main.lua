@@ -5,7 +5,10 @@ local Log = require "EHR2/Core/Log"
 local Version = require "EHR2/Core/Version"
 local Env = require "EHR2/Game/Env"
 local Transport = require "EHR2/Game/Transport"
+local DebugWindow = require "EHR2/Client/DebugWindow"
+local Faint = require "EHR2/Client/Faint"
 local Mirror = require "EHR2/Client/Mirror"
+local Signs = require "EHR2/Client/Signs"
 
 -- Beats between two requests for the full state, about five seconds.
 local PATIENCE = 10
@@ -20,13 +23,6 @@ local function ask(playerNum)
     if player then
         asked[playerNum] = 0
         Transport.toServer(player, "state.full", {})
-    end
-end
-
-local function wake(message)
-    local player = getSpecificPlayer(message.player)
-    if player then
-        player:forceAwake()
     end
 end
 
@@ -45,7 +41,8 @@ local function update(message)
     end
 end
 
-local HANDLERS = { state = update, wake = wake }
+local HANDLERS = { state = update, wake = Faint.wake, faint = Faint.start, say = Signs.say, noise = Signs.noise,
+    debug = DebugWindow.receive }
 
 local function receive(command, message)
     local handler = HANDLERS[command]
@@ -92,6 +89,7 @@ end
 
 Transport.receiveOnClient(receive)
 Events.OnGameStart.Add(started)
+Events.OnTick.Add(Faint.step)
 if Env.role() == "client" then
     Events.OnTick.Add(onTick)
 end

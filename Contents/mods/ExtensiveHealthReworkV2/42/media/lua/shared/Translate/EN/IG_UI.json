@@ -1,0 +1,23 @@
+{
+    "IGUI_EHR2_Debug": "Extensive Health",
+    "IGUI_EHR2_Debug_Window": "True health state",
+    "IGUI_EHR2_Debug_blood": "Blood left, ml",
+    "IGUI_EHR2_Debug_condition": "Disease, stage (0 ends it)",
+    "IGUI_EHR2_Debug_dose": "Give a dose (- forgets all)",
+    "IGUI_EHR2_Debug_exposure_cold": "Hours of chill",
+    "IGUI_EHR2_Debug_faint": "Close to fainting",
+    "IGUI_EHR2_Debug_immunity": "Immunity",
+    "IGUI_EHR2_Debug_knowledge": "Knowledge of diseases (+ all, - none)",
+    "IGUI_EHR2_ExamineSelf": "Examine yourself",
+    "IGUI_EHR2_Condition_common_cold": "a common cold",
+    "IGUI_EHR2_Condition_pneumonia": "pneumonia",
+    "IGUI_EHR2_Say_Felt": "I don't feel well...",
+    "IGUI_EHR2_Say_Worse": "I'm getting worse.",
+    "IGUI_EHR2_Say_Better": "I think I'm getting better.",
+    "IGUI_EHR2_Say_Last": "I feel terrible. I won't last long like this...",
+    "IGUI_EHR2_Say_Healthy": "I feel healthy again.",
+    "IGUI_EHR2_Say_Sure": "This is definitely %1.",
+    "IGUI_EHR2_Say_Likely": "This is most likely %1.",
+    "IGUI_EHR2_Say_Unsure": "Could this be %1? I'm not sure.",
+    "IGUI_EHR2_Say_Nothing": "I can't find anything wrong with me."
+}

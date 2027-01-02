@@ -55,8 +55,12 @@ function BodyWriter.strike(patient)
         player:Kill(player:getAttackedBy())
         return true
     end
-    if plan.lost > 0 then
-        player:getBodyDamage():ReduceGeneralHealth(plan.lost)
+    local lost, body = plan.lost, player:getBodyDamage()
+    if plan.ceiling then
+        lost = math.max(lost, body:getOverallBodyHealth() - plan.ceiling)
+    end
+    if lost > 0 then
+        body:ReduceGeneralHealth(lost)
     end
     if plan.isWaking then
         -- forceAwake() works only on the side of the player. On a server it would change nothing for them.

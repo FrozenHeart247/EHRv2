@@ -10,6 +10,7 @@
 --     stage       see Blood.STAGES
 -- }
 
+local DebugActions = require "EHR2/Core/DebugActions"
 local Wounds = require "EHR2/Domain/Blood/Wounds"
 
 local Blood = {}
@@ -139,5 +140,16 @@ function Blood.step(p, minutes)
     end
     mayDie(blood, p, minutes)
 end
+
+-- What is left of the blood, in ml.
+local function debugValues()
+    return { "5000", "4100", "3700", "3000", "1200", "900" }
+end
+
+local function debugRun(p, value)
+    p.state.blood.ml = tonumber(value)
+end
+
+DebugActions.add({ id = "blood", values = debugValues, run = debugRun })
 
 return Blood

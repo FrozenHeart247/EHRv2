@@ -43,12 +43,12 @@ $data = Join-Path $root ".build\server\$Mods"
 if (Test-Path $data) { Remove-Item $data -Recurse -Force }
 New-Item -ItemType Directory -Force (Join-Path $data 'Server'), (Join-Path $data 'mods') | Out-Null
 $case = @{
-    both    = @{ Port = 27361; List = '\ExtensiveHealthReworkV2;\IndoorClimateV2'; Air = 'indoor_climate' }
-    ehr     = @{ Port = 27371; List = '\ExtensiveHealthReworkV2'; Air = 'game' }
+    both    = @{ Port = 27361; List = '\ExtensiveHealthReworkV2;\IndoorClimateV2;\EhrContentCheck'; Air = 'indoor_climate'; Check = $true }
+    ehr     = @{ Port = 27371; List = '\ExtensiveHealthReworkV2;\EhrContentCheck'; Air = 'game'; Check = $true }
     climate = @{ Port = 27381; List = '\IndoorClimateV2'; Air = 'indoor_climate' }
 }[$Mods]
 if ($Port) { $case.Port = $Port }
-Copy-Item (Join-Path $root 'Contents\mods\*') (Join-Path $data 'mods') -Recurse
+Copy-Item (Join-Path $root 'Contents\mods\*'), (Join-Path $root 'tests\servercheck\*') (Join-Path $data 'mods') -Recurse
 @"
 DefaultPort=$($case.Port)
 UDPPort=$($case.Port + 1)
@@ -107,9 +107,12 @@ if (-not $isUp) { $failures += 'the server did not start' }
 $ready = "role: server, air: $($case.Air)"
 if (-not ($lines | Where-Object { $_.Contains($ready) })) { $failures += "no log line with: $ready" }
 
+# tests\servercheck: the game's own view of our items and traits.
+if ($case.Check -and -not ($lines | Where-Object { $_.Contains('[EHR2][Check] finished') })) { $failures += 'no content check' }
+
 # Every problem that names our mods counts, except the game's own complaint that a mod has no animation
 # folders and its note about translations, which it writes for every such mod. Texts of all mods are merged.
-$ours = 'EHR2|IndoorClimate2|ExtensiveHealthReworkV2|IndoorClimateV2|Extensive Health Rework Evolved V2|Indoor Climate V2'
+$ours = 'ExtensiveHealth|EHR2|IndoorClimate2|ExtensiveHealthReworkV2|IndoorClimateV2|Extensive Health Rework Evolved V2|Indoor Climate V2'
 $noise = 'NoSuchFileException: .*\\media\\(AnimSets|actiongroups) |overrides media/lua/shared/translate/'
 $named = @($lines | Where-Object { $_ -match $ours -and $_ -notmatch $noise })
 $failures += @($named | Where-Object { $_ -match 'ERROR|WARN|Exception|not found|broken modid|overrides' })

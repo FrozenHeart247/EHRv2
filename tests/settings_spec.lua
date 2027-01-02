@@ -3,6 +3,7 @@
 
 local World = require "support/World"
 local Options = require "support/Options"
+local Patient = require "support/Patient"
 
 local LUA = World.luaFolder("ExtensiveHealthReworkV2")
 
@@ -57,6 +58,84 @@ local function healthAt(ml)
     end
 end
 
+local patients = Patient.within(world)
+local Engine = world:require("EHR2/Domain/Conditions/Engine")
+local Immunity = world:require("EHR2/Domain/Immunity/Immunity")
+
+-- A character under these settings after some minutes, minute by minute, and then one number of theirs.
+local function after(minutes, seen, prepare, number)
+    return function(settings)
+        local p = patients.new(seen, settings)
+        prepare(p)
+        patients.live(p, minutes)
+        return number(p)
+    end
+end
+
+local function nothing() end
+
+local function one(value)
+    return value and 1 or 0
+end
+
+local function bleedOut(p)
+    p.state.blood.ml, p.settings.BloodRegenEnabled = 2000, false
+    local i = 0
+    p.luck = function()
+        i = (i + 37) % 101
+        return i / 101
+    end
+end
+
+local function faints(p)
+    return p.faints
+end
+
+-- 1 when the body heals although it is a bad time for it.
+local function healsWith(seen)
+    return after(1, seen, nothing, function(p) return one(not p.body.isHealingStopped) end)
+end
+
+local function catch(id, at)
+    return function(p)
+        local case = Engine.catch(p, id)
+        if case then
+            case.at = at
+        end
+    end
+end
+
+local function wayOf(id)
+    return function(p)
+        local case = p.state.conditions[id]
+        return case and case.at or 0
+    end
+end
+
+local function hoursInCold(p)
+    return p.state.exposure.cold
+end
+
+-- How many of 101 throws of the dice bring a cold after three hours.
+local function colds(settings)
+    local count = 0
+    for i = 0, 100 do
+        local p = patients.new({ chill = 0.5 }, settings)
+        p.luck = i / 101
+        patients.live(p, 182)
+        count = count + one(p.state.conditions.common_cold)
+    end
+    return count
+end
+
+local function immunityAfterDay(seen, score)
+    return after(600, seen, function(p) p.state.immunity.score = score end, function(p) return p.state.immunity.score end)
+end
+
+local function paceAt(score)
+    return after(0, nil, function(p) p.state.immunity.score = score end, Immunity.pace)
+end
+
 local LOWER, HIGHER = -1, 1
 
 local PROOFS = {
@@ -68,6 +147,26 @@ local PROOFS = {
     BloodRegenDelayHours = { LOWER, afterBleeding },
     BloodRegenRatePerHour = { HIGHER, mlOf(4000) },
     BloodRegenMinimumPercent = { LOWER, mlOf(1500) },
+    BlackoutEnabled = { HIGHER, after(600, nil, bleedOut, faints) },
+    BlackoutChance = { LOWER, after(1200, nil, bleedOut, faints) },
+    BlackoutCooldownHours = { LOWER, after(3000, nil, bleedOut, faints) },
+    HealingRequiresFed = { LOWER, healsWith({ hunger = 0.5 }) },
+    HealingRequiresHydrated = { LOWER, healsWith({ thirst = 0.5 }) },
+    HealingRequiresRested = { LOWER, healsWith({ fatigue = 0.7 }) },
+    HealingRequiresCalm = { LOWER, healsWith({ stress = 0.7 }) },
+    HealingRequiresNoPain = { LOWER, healsWith({ pain = 30 }) },
+    DiseaseEnabled = { HIGHER, after(60, nil, catch("pneumonia", 0.5), wayOf("pneumonia")) },
+    DiseaseSpeed = { HIGHER, after(60, nil, catch("pneumonia", 0.5), wayOf("pneumonia")) },
+    CommonColdEnabled = { HIGHER, colds },
+    CommonColdExposureMultiplier = { HIGHER, after(60, { chill = 0.5 }, nothing, hoursInCold) },
+    CommonColdChanceMultiplier = { HIGHER, colds },
+    PneumoniaEnabled = { HIGHER, after(60, nil, catch("pneumonia", 0.5), wayOf("pneumonia")) },
+    ImmunitySystemEnabled = { HIGHER, immunityAfterDay(nil, 50) },
+    ImmunityGameplayEffects = { LOWER, paceAt(100) },
+    ImmunityEffectStrength = { LOWER, paceAt(75) },
+    ImmunityRecoveryRate = { HIGHER, immunityAfterDay(nil, 50) },
+    ImmunityDeclineRate = { LOWER, immunityAfterDay({ hunger = 1, thirst = 1, fatigue = 1 }, 90) },
+    BodyTemperatureEnabled = { HIGHER, after(1, nil, catch("pneumonia", 0.5), function(p) return p.stats.warmth or 37 end) },
 }
 
 local function with(name, value)

@@ -79,6 +79,36 @@ function handlers.mirror(_, answer)
         endurance = getPlayer():getStats():get(CharacterStat.ENDURANCE) })
 end
 
+-- The same call as the game's menu "take pills".
+function handlers.pill(args, answer)
+    ISInventoryPaneContextMenu.takePill(getPlayer():getInventory():getFirstType(args.type), 0)
+    answer(true)
+end
+
+function handlers.examine(_, answer)
+    ISTimedActionQueue.add(EHR2ExamineSelf:new(getPlayer()))
+    answer(true)
+end
+
+-- What the player sees of the health.
+-- The animation of the last sneeze or cough, and forgets it.
+function handlers.sign(_, answer)
+    answer(getPlayer():getVariableString("Ext"))
+    getPlayer():setVariable("Ext", "none")
+end
+
+function handlers.health(_, answer)
+    local player, sections = getPlayer(), Mirror.of(0) or {}
+    local moodles, body = player:getMoodles(), player:getBodyDamage()
+    local case = sections.conditions and sections.conditions[1] or {}
+    answer({
+        cold = moodles:getMoodleLevel(MoodleType.HAS_A_COLD), sick = moodles:getMoodleLevel(MoodleType.SICK),
+        sickness = player:getStats():get(CharacterStat.SICKNESS), core = body:getThermoregulator():getCoreTemperature(),
+        health = body:getOverallBodyHealth(), isAsleep = player:isAsleep(), diagnosis = case.diagnosis,
+        speed = getGameSpeed(),
+    })
+end
+
 function handlers.settings(_, answer)
     answer({
         value = SandboxVars.ExtensiveHealthRework.BloodLossMultiplier,

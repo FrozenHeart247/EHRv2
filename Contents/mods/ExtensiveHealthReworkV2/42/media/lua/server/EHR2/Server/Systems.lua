@@ -5,7 +5,26 @@ if isClient() then
 end
 
 local Blood = require "EHR2/Domain/Blood/Blood"
+local Faint = require "EHR2/Domain/Blood/Faint"
+local Engine = require "EHR2/Domain/Conditions/Engine"
+local Exposure = require "EHR2/Domain/Conditions/Weather/Exposure"
+local Healing = require "EHR2/Domain/Healing"
+local Immunity = require "EHR2/Domain/Immunity/Immunity"
+local Knowledge = require "EHR2/Domain/Knowledge/Knowledge"
+local Medication = require "EHR2/Domain/Medication/Medication"
+local Temperature = require "EHR2/Domain/Temperature/Temperature"
 local Runtime = require "EHR2/Server/Runtime"
 
-Blood.declare(Runtime.schema)
+for _, module in ipairs({ Blood, Faint, Knowledge, Exposure, Medication, Immunity, Engine, Healing }) do
+    module.declare(Runtime.schema)
+end
+
 Runtime.onStep("blood", Blood.step)
+Runtime.onStep("faint", Faint.step)
+Runtime.onStep("knowledge", Knowledge.step)
+Runtime.onStep("exposure", Exposure.step)
+Runtime.onStep("medication", Medication.step)
+Runtime.onStep("immunity", Immunity.step)
+Runtime.onStep("conditions", Engine.step)
+Runtime.onStep("temperature", Temperature.step)
+Runtime.onStep("healing", Healing.step)

@@ -2,6 +2,7 @@
 
 local World = require "support/World"
 local Game = require "support/Game"
+local Heat = require "support/Heat"
 
 local ROOT = "tests/probes/EhrProbe/42/media/lua/"
 
@@ -101,8 +102,9 @@ test("the server's probe files do nothing on a multiplayer client", function()
     end
 end)
 
--- A run in the real game takes minutes, so the sequences that watch the real mod are tried here first.
-local function playProbe(name)
+-- A run in the real game takes minutes, so the sequences that watch the real mod are tried here first. prepare(env,
+-- world, facts): what else of the game the probe needs.
+local function playProbe(name, prepare)
     local game = Game.new()
     local player = game:newPlayer({ username = "ann", hours = 5 })
     game.players = { player }
@@ -122,8 +124,11 @@ local function playProbe(name)
     world.env.Events.OnTick.Add(Script.onTick)
     game.isBodyAlive = true
     game:play(world, 10, fps)
+    if prepare then
+        prepare(env, world, player.facts)
+    end
     Script.start(function() (type(probe) == "table" and probe.run or probe)(player) end, function(ok) finished = ok end)
-    for _ = 1, 400 do
+    for _ = 1, 800 do
         if finished == nil then
             game:play(world, 1, fps)
         end
@@ -144,4 +149,15 @@ end)
 
 test("the pain probe passes on the stand", function()
     check.equal(playProbe("P4_Pain"), 7)
+end)
+
+test("the cold room probe passes on the stand", function()
+    local function prepare(env, world, facts)
+        local Body = env.require("EhrProbe/Body")
+        function Body.weather(celsius) world.gameAirC = celsius end
+        function Body.goOutdoors() end
+        facts.nodes = Heat.nodes(Heat.NAKED, 0)
+        Heat.start(facts)
+    end
+    check.equal(playProbe("P8_Room", prepare), 8)
 end)

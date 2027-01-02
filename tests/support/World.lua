@@ -7,6 +7,7 @@
 
 local Stub = require "support/Stub"
 local Game = require "support/Game"
+local Screen = require "support/Screen"
 
 local World = {}
 World.__index = World
@@ -60,6 +61,7 @@ local function newGlobals(world, role)
         })
     end
     world.game:install(env)
+    Screen.install(env, world.game)
     env.require = function(name)
         return world:require(name)
     end
@@ -78,7 +80,8 @@ function World:run(path)
     return self.ran[path].result
 end
 
--- Like the game: a missing module gives nil and a line in the log, not an error.
+-- Like the game: a missing module gives nil and a line in the log, not an error. A module of the game itself is only
+-- checked to be there, its tables come from support/Lua.
 function World:require(name)
     for _, mod in ipairs(self.mods) do
         for _, folder in ipairs({ "shared", "client", "server" }) do
@@ -86,6 +89,11 @@ function World:require(name)
             if host.exists(path) then
                 return self:run(path)
             end
+        end
+    end
+    for _, folder in ipairs({ "shared", "client" }) do
+        if host.gameFileExists("media/lua/" .. folder .. "/" .. name .. ".lua") then
+            return nil
         end
     end
     self.missing[#self.missing + 1] = name

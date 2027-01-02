@@ -10,11 +10,18 @@ Rules.LAYERS = {
     { folder = "shared/EHR2/Core/", uses = { "EHR2/Core/" } },
     { folder = "shared/EHR2/Domain/", uses = { "EHR2/Core/", "EHR2/Domain/" } },
     { folder = "shared/EHR2/Game/", uses = { "EHR2/Core/", "EHR2/Domain/", "EHR2/Game/" } },
+    { folder = "shared/EHR2/Actions/", uses = { "EHR2/Game/", "TimedActions/" } },
     { folder = "server/EHR2/Server/", uses = { "EHR2/Core/", "EHR2/Domain/", "EHR2/Game/", "EHR2/Server/" } },
-    { folder = "client/EHR2/Client/", uses = { "EHR2/Core/", "EHR2/Game/", "EHR2/Client/" } },
+    { folder = "client/EHR2/Client/", uses = { "EHR2/Core/", "EHR2/Game/", "EHR2/Actions/", "EHR2/Client/", "ISUI/" } },
     { folder = "shared/IndoorClimate2/", uses = { "EHR2/Core/", "EHR2/Game/", "IndoorClimate2/" } },
     { folder = "server/IndoorClimate2/", uses = { "EHR2/Core/", "EHR2/Game/", "IndoorClimate2/" } },
 }
+
+-- Modules of the game itself.
+local GAME_MODULES = { "TimedActions/", "ISUI/" }
+
+-- Globals of our own: the game finds timed actions and the functions of items by name.
+local OWN_GLOBALS = { folder = "shared/EHR2/Actions/", start = "EHR2" }
 
 -- Layers that never call the game.
 local PURE = { "shared/EHR2/Core/", "shared/EHR2/Domain/" }
@@ -31,7 +38,10 @@ for _, name in ipairs({ "assert", "error", "ipairs", "math", "pairs", "pcall", "
     LUA[name] = true
 end
 
-local GAME = { Events = true, ModData = true, SandboxVars = true, CharacterStat = true, BodyPartType = true }
+local GAME = { Events = true, ModData = true, SandboxVars = true, CharacterStat = true, BodyPartType = true,
+    Capability = true, CharacterTrait = true, ItemTag = true, Perks = true, ResourceLocation = true, UIFont = true, UIManager = true,
+    IsoPlayer = true, ISBaseTimedAction = true, ISCollapsableWindow = true, ISContextMenu = true,
+    ISTimedActionQueue = true }
 for _, name in ipairs(host.gameFunctions()) do
     GAME[name] = true
 end
@@ -67,7 +77,11 @@ function Rules.globals(path, source)
     local pure = startsWithAny(path, PURE)
     for _, use in ipairs(host.globals(source, path)) do
         local where = string.format("%s:%d ", path, use.line)
-        if use.write then
+        local isOwn = startsWith(use.name, OWN_GLOBALS.start)
+            and (not use.write and not pure or startsWith(path, OWN_GLOBALS.folder))
+        if isOwn then
+            -- Nothing to check.
+        elseif use.write then
             problems[#problems + 1] = where .. "sets global " .. use.name
         elseif use.name == "pcall" and not PCALL_FILES[path] then
             problems[#problems + 1] = where .. "uses pcall"
@@ -95,7 +109,7 @@ function Rules.layers(path, source, exists)
     for name in code(source):gmatch("require%s*%(?%s*[\"']([^\"']+)[\"']") do
         if not startsWithAny(name, uses) then
             problems[#problems + 1] = path .. " may not require " .. name
-        elseif not exists(name) then
+        elseif not startsWithAny(name, GAME_MODULES) and not exists(name) then
             problems[#problems + 1] = path .. " requires a missing module " .. name
         end
     end

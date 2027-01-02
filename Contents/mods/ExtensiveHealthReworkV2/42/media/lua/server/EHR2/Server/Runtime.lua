@@ -2,7 +2,7 @@
 --
 --   Runtime.tidy()           once, when the world is there
 --   Runtime.guard()          every tick, in single player every frame: the state stays in modData
---   Runtime.beat(units)      twice a second: who is here, who died, what time it is
+--   Runtime.beat(units, ticks, worldHours)      twice a second: who is here, who died, what time it is
 --   Runtime.run()            every tick: the steps that are due
 --
 --   Runtime.onStep(name, step)    step(patient, minutes), in the order of registration
@@ -10,13 +10,15 @@
 --   Runtime.onJoin(listener)      listener(patient), before the first step
 --   Runtime.onLeave(listener)     listener(patient), after death too
 --   Runtime.present()             the patients with a living state
+--   Runtime.onDeed(name, act)     act(patient, args): what a character has done, see Game/Deeds
 --   Runtime.commands              what clients may ask for, see Core/Commands; the sender is a patient
 --
 -- patient = {
 --     key, player, state, modData
 --     seen, settings, random      what a step may look at: Game/Sensors, Game/Settings, a number from 0 to 1
 --     body, stats                 what a step may ask for: Core/BodyPlan, Core/StatPlan
---     ledgers                     belongs to Game/BodyWriter
+--     ledgers, heat               belong to Game/BodyWriter and Game/StatWriter
+--     additions                   belongs to Game/VanillaPolicy
 --     isStuck                     its last beat failed, see Runtime.beat
 -- }
 
@@ -32,12 +34,15 @@ local Scheduler = require "EHR2/Core/Scheduler"
 local StatPlan = require "EHR2/Core/StatPlan"
 local Store = require "EHR2/Core/Store"
 local BodyWriter = require "EHR2/Game/BodyWriter"
+local Deeds = require "EHR2/Game/Deeds"
 local Env = require "EHR2/Game/Env"
 local Players = require "EHR2/Game/Players"
 local Sensors = require "EHR2/Game/Sensors"
 local Settings = require "EHR2/Game/Settings"
+local Signs = require "EHR2/Game/Signs"
 local StatWriter = require "EHR2/Game/StatWriter"
 local Transport = require "EHR2/Game/Transport"
+local VanillaPolicy = require "EHR2/Game/VanillaPolicy"
 
 local Runtime = {}
 
@@ -51,6 +56,8 @@ local log = Log.new("EHR2", "State")
 
 Runtime.schema = Schema.new(Runtime.VERSION)
 BodyWriter.declare(Runtime.schema)
+StatWriter.declare(Runtime.schema)
+VanillaPolicy.declare(Runtime.schema)
 Runtime.store = Store.new(Runtime.schema, log)
 Runtime.commands = Commands.new()
 
@@ -58,7 +65,7 @@ local scheduler = Scheduler.new()
 local patients = {}
 -- keys[player]: the key a player joined with. It stays the same as long as the player object does.
 local keys = {}
-local steps, beats, joins, leaves = {}, {}, {}, {}
+local steps, beats, joins, leaves, deeds = {}, {}, {}, {}, {}
 
 function Runtime.onStep(name, step)
     steps[#steps + 1] = { name = name, call = step }
@@ -66,6 +73,10 @@ end
 
 function Runtime.onBeat(name, beat)
     beats[#beats + 1] = { name = name, call = beat }
+end
+
+function Runtime.onDeed(name, act)
+    deeds[name] = act
 end
 
 function Runtime.onJoin(listener)
@@ -79,6 +90,7 @@ end
 Runtime.onLeave(function(patient)
     Runtime.commands:forget(patient.key)
 end)
+Runtime.onLeave(VanillaPolicy.release)
 
 local function copies()
     if Env.role() == "server" then
@@ -129,7 +141,7 @@ local function join(key, player)
         random = random,
         body = BodyPlan.new(),
         stats = StatPlan.new(),
-        ledgers = { pain = {}, stiffness = {} },
+        ledgers = { pain = {}, stiffness = {}, stats = {} },
     }
     patients[key] = patient
     if player:isDead() then
@@ -207,11 +219,12 @@ function Runtime.guard()
     end
 end
 
-local function beatOf(patient, units)
+local function beatOf(patient, units, ticks)
     -- Before the first step nobody has asked for anything yet, and our old shares would be taken back.
     if patient.seen then
         BodyWriter.settle(patient)
-        StatWriter.hold(patient)
+        StatWriter.hold(patient, units, ticks)
+        VanillaPolicy.hold(patient)
     end
     for _, beat in ipairs(beats) do
         beat.call(patient, units)
@@ -225,7 +238,7 @@ local function minuteOf(worldHours)
     return math.floor(worldHours * 60 * parts) / parts
 end
 
-function Runtime.beat(units, worldHours)
+function Runtime.beat(units, ticks, worldHours)
     scheduler:setMinute(minuteOf(worldHours))
     look()
     for _, patient in ipairs(Runtime.present()) do
@@ -235,7 +248,7 @@ function Runtime.beat(units, worldHours)
         -- failure for one of them neither stops the others nor fills the log.
         if not patient.isStuck then
             patient.isStuck = true
-            beatOf(patient, units)
+            beatOf(patient, units, ticks)
             patient.isStuck = nil
         end
     end
@@ -253,7 +266,10 @@ local function step(key, minutes)
     if BodyWriter.strike(patient) then
         log:info("%s was killed by: %s", key, patient.body.killedBy)
         die(patient)
+        return
     end
+    StatWriter.step(patient, minutes)
+    Signs.show(patient)
 end
 
 function Runtime.run()
@@ -278,6 +294,19 @@ local function receive(player, command, args)
     end
 end
 
+-- The act looks at the body as it is now. Before the first step nothing may be left behind here, see beatOf.
+local function did(player, deed, args)
+    local key = keys[player]
+    local patient = key and Runtime.patient(key)
+    if patient and deeds[deed] then
+        local before = patient.seen
+        patient.seen = Sensors.read(player)
+        deeds[deed](patient, args)
+        patient.seen = before and patient.seen
+    end
+end
+
 Transport.receiveOnServer(receive)
+Deeds.listen(did)
 
 return Runtime

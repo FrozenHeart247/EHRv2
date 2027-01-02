@@ -149,7 +149,7 @@ local function cost()
     local hours, count = getGameTime():getWorldAgeHours(), 2000
     local began = getTimestampMs()
     for i = 1, count do
-        Runtime.beat(24, hours + i / 60)
+        Runtime.beat(24, 24, hours + i / 60)
         Runtime.run()
     end
     local middle = getTimestampMs()

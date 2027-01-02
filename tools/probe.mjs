@@ -4,7 +4,7 @@
 //   node tools/probe.mjs server        a dedicated server with one client: probes, rejoin, restart, crash, new character
 //   node tools/probe.mjs lifestyle     the state probe on a server against the real server code of Lifestyle: Hobbies
 //   node tools/probe.mjs single core   only what the mod itself does: blood, pain, state; "server core" as well
-//   node tools/probe.mjs single p3     only these probes (p1 p5 cold p3 p4 blood p2); p3,p4 for several
+//   node tools/probe.mjs single p3     only these probes (p1 p5 cold p3 p4 blood health room p2); p3,p4 for several
 //   node tools/probe.mjs single p3 27  with this DayLength of the sandbox settings (4 is the usual 90 minutes)
 //
 // Needs Node 22.5+ and the installed game. Everything the game writes goes to .build/probe, the server listens on
@@ -138,7 +138,7 @@ function java(name, data, memory, mainAndArguments, properties, onText) {
 // The mod warns when it has to take an older copy of the state. One probe spoils the newer one on purpose.
 const isOldCopy = (line) => /WARNING: .*using the second copy of/.test(line);
 const isOurError = (line) => !isOldCopy(line) && /\b(ERROR|WARN)|Exception/.test(line)
-  && /EHR2|EhrProbe|IndoorClimate2|ExtensiveHealthReworkV2|IndoorClimateV2|EHR V2|Evolved V2|Indoor Climate V2/.test(line)
+  && /EHR2|ExtensiveHealth\.|EhrProbe|IndoorClimate2|ExtensiveHealthReworkV2|IndoorClimateV2|EHR V2|Evolved V2|Indoor Climate V2/.test(line)
   && !/NoSuchFileException.*(AnimSets|actiongroups)/.test(line);
 
 const startClient = (data, onLine) => java('client', data, 3072,
@@ -200,7 +200,7 @@ function savedState(data, table, tag) {
 
 // The probes about the game itself need not run again with every change of the mod.
 const isWhole = !only || only === 'core';
-const bodyProbes = only === 'core' ? 'blood p4' : 'p1 p5 cold p3 p4 blood';
+const bodyProbes = only === 'core' ? 'blood p4 health room' : 'p1 p5 cold p3 p4 blood health room';
 const probesOr = (all) => (isWhole ? all : only.replaceAll(',', ' '));
 const isOurs = (saved, nonce) => saved?.state?.nonce === nonce;
 

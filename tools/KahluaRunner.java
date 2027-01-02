@@ -215,7 +215,7 @@ public final class KahluaRunner {
         TreeSet<String> names = new TreeSet<>();
         for (Method m : gameClass("zombie.Lua.LuaManager$GlobalObject").getMethods()) {
             for (Annotation a : m.getAnnotations()) {
-                if (Modifier.isStatic(m.getModifiers()) && a.annotationType().getSimpleName().equals("LuaMethod")
+                if (a.annotationType().getSimpleName().equals("LuaMethod")
                     && Boolean.TRUE.equals(a.annotationType().getMethod("global").invoke(a))) {
                     names.add((String) a.annotationType().getMethod("name").invoke(a));
                 }

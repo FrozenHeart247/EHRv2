@@ -23,9 +23,9 @@ local function onTick()
     if not gameTime then
         return
     end
-    local units = beat:add(gameTime:getMultiplier())
+    local units, ticks = beat:add(gameTime:getMultiplier())
     if units then
-        Runtime.beat(units, gameTime:getWorldAgeHours())
+        Runtime.beat(units, ticks, gameTime:getWorldAgeHours())
     end
     Runtime.run()
     if units then

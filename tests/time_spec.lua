@@ -21,14 +21,15 @@ end
 
 for _, fps in ipairs({ 10, 30, 60, 244 }) do
     test("a minute of body beats loses no time at " .. fps .. " fps", function()
-        local beat, beats, units = Beat.new(), 0, 0
+        local beat, beats, units, ticks = Beat.new(), 0, 0, 0
         for _ = 1, fps * 60 do
-            local passed = beat:add(48 / fps)
+            local passed, count = beat:add(48 / fps)
             if passed then
-                beats, units = beats + 1, units + passed
+                beats, units, ticks = beats + 1, units + passed, ticks + count
             end
         end
         check.equal(math.abs(units + beat.units - 48 * 60) < 0.001, true, "units are lost")
+        check.equal(ticks + beat.ticks, fps * 60, "the ticks")
         check.equal(beats >= 95 and beats <= 120, true, "beats in a minute: " .. beats)
     end)
 end

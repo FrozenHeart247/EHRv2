@@ -1,0 +1,23 @@
+{
+    "IGUI_EHR2_Debug": "Extensive Health",
+    "IGUI_EHR2_Debug_Window": "Настоящее состояние",
+    "IGUI_EHR2_Debug_blood": "Осталось крови, мл",
+    "IGUI_EHR2_Debug_condition": "Болезнь, стадия (0 – убрать)",
+    "IGUI_EHR2_Debug_dose": "Дать дозу (- забыть все)",
+    "IGUI_EHR2_Debug_exposure_cold": "Часы в холоде",
+    "IGUI_EHR2_Debug_faint": "Вот-вот обморок",
+    "IGUI_EHR2_Debug_immunity": "Иммунитет",
+    "IGUI_EHR2_Debug_knowledge": "Знания о болезнях (+ все, - никаких)",
+    "IGUI_EHR2_ExamineSelf": "Осмотреть себя",
+    "IGUI_EHR2_Condition_common_cold": "простуда",
+    "IGUI_EHR2_Condition_pneumonia": "пневмония",
+    "IGUI_EHR2_Say_Felt": "Что-то мне нехорошо...",
+    "IGUI_EHR2_Say_Worse": "Мне становится хуже.",
+    "IGUI_EHR2_Say_Better": "Кажется, мне легче.",
+    "IGUI_EHR2_Say_Last": "Мне совсем плохо. Долго я так не протяну...",
+    "IGUI_EHR2_Say_Healthy": "Кажется, всё прошло.",
+    "IGUI_EHR2_Say_Sure": "Это точно %1.",
+    "IGUI_EHR2_Say_Likely": "Скорее всего, это %1.",
+    "IGUI_EHR2_Say_Unsure": "Может, это %1? Трудно сказать.",
+    "IGUI_EHR2_Say_Nothing": "Ничего плохого не нахожу."
+}
