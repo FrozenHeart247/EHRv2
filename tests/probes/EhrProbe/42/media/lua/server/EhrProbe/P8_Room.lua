@@ -29,7 +29,8 @@ local function prepare(player)
     local function isWarm()
         return Body.core(player) > 36.9
     end
-    Script.waitFor(isWarm, 90)
+    -- At the low frame rate of a server the body warms up half as fast.
+    Script.waitFor(isWarm, 240)
 end
 
 -- The place of the addon's rooms: the same provider, another answer. nil takes the room away.
@@ -61,7 +62,8 @@ local function coolDown(player, celsius, roomC)
     setRoom(roomC)
     Script.seconds(1)
     local began, lost, words = Body.core(player), {}, {}
-    Out.check("p8.start", began > 36.5, "the round begins at %.2f C", began)
+    -- A body that begins colder loses less, and then the two rounds cannot be compared.
+    Out.check("p8.start", began > 36.8, "the round begins at %.2f C", began)
     local turnsSoFar = countTurns(player, MoodleType.HYPOTHERMIA)
     for i = 1, PARTS do
         Script.seconds(SECONDS / PARTS)
@@ -69,7 +71,7 @@ local function coolDown(player, celsius, roomC)
         words[i] = string.format("%.2f", lost[i])
     end
     setRoom(nil)
-    return lost[PARTS], string.format("%.2f: -%s", began, table.concat(words, " -")), turnsSoFar()
+    return lost, string.format("%.2f: -%s", began, table.concat(words, " -")), turnsSoFar()
 end
 
 local function dress(player)
@@ -94,20 +96,25 @@ local function describe(player)
         getGameTime():getMultiplier(), thermo:getCatchAColdDelta())
 end
 
--- believedC: what the game takes for the air of the house.
+-- believedC: what the game takes for the air of the house. Returns what the body has lost outdoors after every part of the
+-- time.
 local function compare(player, name, frostC, believedC)
-    local real, realWords, realTurns = coolDown(player, frostC)
+    local outdoors, realWords, realTurns = coolDown(player, frostC)
     describe(player)
-    local room, roomWords, roomTurns = coolDown(player, believedC, frostC)
+    local inRoom, roomWords, roomTurns = coolDown(player, believedC, frostC)
+    local real, room = outdoors[PARTS], inRoom[PARTS]
     Out.check("p8." .. name, math.abs(room - real) < math.max(0.1, 0.15 * real) and roomTurns <= realTurns + 4,
         "degrees lost in %d s: outdoors at %d C %s | in a room of %d C that the game takes for %d C %s | the moodle "
         .. "changed %d and %d times", SECONDS, frostC, realWords, frostC, believedC, roomWords, realTurns, roomTurns)
+    return outdoors
 end
 
-local function fever(player)
+-- healthy: what the same body in the same clothes has lost in the frost without the disease. A hot body loses more.
+local function fever(player, healthy)
     prepare(player)
     Body.weather(22)
-    Engine.catch(Runtime.patient(Players.key(player)), "pneumonia").at = 0.5
+    local patient = Runtime.patient(Players.key(player))
+    Engine.catch(patient, "pneumonia").at = 0.5
     Script.seconds(40)
     local turnsSoFar = countTurns(player, MoodleType.HYPERTHERMIA)
     Script.seconds(20)
@@ -115,17 +122,17 @@ local function fever(player)
     Out.check("p8.fever", math.abs(core - 39) < 0.25 and turns <= 2, "%.2f C, the moodle changed %d times in 20 s", core,
         turns)
     Body.weather(-10)
-    Script.seconds(40)
-    Out.check("p8.fever_in_frost", core - Body.core(player) > 1, "40 s at -10 C: %.2f C, the chill %.2f", Body.core(player),
-        Body.thermo(player):getCatchAColdDelta())
+    Script.seconds(SECONDS / PARTS * 3)
+    local lost, warmth = core - Body.core(player), patient.stats.warmth
+    Out.check("p8.fever_in_frost", not warmth and lost >= healthy[3], "lost in %d s at -10 C: %.2f, a healthy one %.2f, "
+        .. "the fever holds the body at: %s", SECONDS / PARTS * 3, lost, healthy[3], tostring(warmth))
 end
 
 local function probe(player)
     Body.goOutdoors(player)
     compare(player, "naked", -10, 22)
     dress(player)
-    compare(player, "dressed", -10, 22)
-    fever(player)
+    fever(player, compare(player, "dressed", -10, 22))
     prepare(player)
     Body.weather(22)
 end
